@@ -1,6 +1,6 @@
 /* Dustdeck interface language. ES5 only (the tablet page loads it too).
    The page sets LANG ('ko', 'en' or 'zh') before this file. Text is written in Korean in the code
-   and looked up here: T('닫기') gives 'Close' in English and '关闭' in Simplified Chinese.
+   and looked up here: T('닫기') gives 'Close' in English and '关闭' in Simplified Chinese (简体中文).
    {name} marks a value filled in by T's second argument. A string missing from ZH falls back
    to EN; a string missing from both stays in Korean, so add new strings here. */
 var EN = {
