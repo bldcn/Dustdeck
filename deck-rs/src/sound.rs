@@ -181,7 +181,7 @@ fn mic(en: &IMMDeviceEnumerator) -> Res<IAudioEndpointVolume> {
 
 fn set_mic(volume: Option<f64>, mute: Option<bool>) -> Res<()> {
     util::com_init();
-    let v = mic(&enumerator()?).map_err(|_| crate::tr!("마이크를 찾지 못했어요", "No microphone found"))?;
+    let v = mic(&enumerator()?).map_err(|_| crate::tr!("마이크를 찾지 못했어요", "No microphone found", "未找到麦克风"))?;
     set_endpoint(&v, volume, mute)
 }
 
@@ -211,8 +211,8 @@ fn read_state() -> Res<Value> {
         let muted = v.GetMute().map(|b| b.as_bool()).unwrap_or(false);
         json!({"key": key, "name": name, "volume": (level * 100.0).round() as i64, "muted": muted, "active": false})
     };
-    let master = master(&en).ok().map(|v| channel(v, MASTER, crate::tr!("PC 전체", "PC")));
-    let mic = mic(&en).ok().map(|v| channel(v, MIC, crate::tr!("마이크", "Mic")));
+    let master = master(&en).ok().map(|v| channel(v, MASTER, crate::tr!("PC 전체", "PC", "PC")));
+    let mic = mic(&en).ok().map(|v| channel(v, MIC, crate::tr!("마이크", "Mic", "麦克风")));
     let default = default_id(&en);
     let devices: Vec<Value> = devices(&en)?
         .into_iter()
@@ -224,7 +224,7 @@ fn read_state() -> Res<Value> {
         let (level, muted) = unsafe { (vol.GetMasterVolume().unwrap_or(0.0), vol.GetMute().map(|b| b.as_bool()).unwrap_or(false)) };
         let active = list.iter().any(|c| unsafe { c.GetState() }.map(|s| s == AudioSessionStateActive).unwrap_or(false));
         let name = if key == "system" {
-            crate::tr!("시스템 소리", "System sounds")
+            crate::tr!("시스템 소리", "System sounds", "系统声音")
         } else {
             APP_LABELS.iter().find(|(k, _)| *k == key).map(|(_, v)| v.to_string()).unwrap_or_else(|| key.clone())
         };
@@ -237,7 +237,7 @@ fn read_state() -> Res<Value> {
 
 fn set_app(key: &str, volume: Option<f64>, mute: Option<bool>) -> Res<()> {
     let groups = sessions()?;
-    let list = groups.get(key).ok_or_else(|| crate::tr!("그 앱의 소리를 찾지 못했어요", "Couldn't find that app's sound"))?;
+    let list = groups.get(key).ok_or_else(|| crate::tr!("그 앱의 소리를 찾지 못했어요", "Couldn't find that app's sound", "找不到该应用的声音"))?;
     for c in list {
         let v = c.cast::<ISimpleAudioVolume>().msg()?;
         unsafe {
@@ -271,7 +271,7 @@ pub fn app_level(app_id: &str) -> Option<(i64, bool)> {
 /// One app's mixer level up or down by `delta` (0..100 scale); raising it also unmutes.
 pub fn nudge_app(key: &str, delta: f64) -> Res<()> {
     let groups = sessions()?;
-    let list = groups.get(key).ok_or_else(|| crate::tr!("그 앱의 소리를 찾지 못했어요", "Couldn't find that app's sound"))?;
+    let list = groups.get(key).ok_or_else(|| crate::tr!("그 앱의 소리를 찾지 못했어요", "Couldn't find that app's sound", "找不到该应用的声音"))?;
     let v = list[0].cast::<ISimpleAudioVolume>().msg()?;
     let (cur, muted) = unsafe { (v.GetMasterVolume().msg()? as f64 * 100.0, v.GetMute().map(|b| b.as_bool()).unwrap_or(false)) };
     set_app(key, Some((cur + delta).round().clamp(0.0, 100.0)), (delta > 0.0 && muted).then_some(false))
@@ -279,7 +279,7 @@ pub fn nudge_app(key: &str, delta: f64) -> Res<()> {
 
 pub fn toggle_app_mute(key: &str) -> Res<()> {
     let groups = sessions()?;
-    let list = groups.get(key).ok_or_else(|| crate::tr!("그 앱의 소리를 찾지 못했어요", "Couldn't find that app's sound"))?;
+    let list = groups.get(key).ok_or_else(|| crate::tr!("그 앱의 소리를 찾지 못했어요", "Couldn't find that app's sound", "找不到该应用的声音"))?;
     let muted = unsafe { list[0].cast::<ISimpleAudioVolume>().msg()?.GetMute().msg()?.as_bool() };
     set_app(key, None, Some(!muted))
 }
@@ -288,7 +288,7 @@ fn set_device(id: &str) -> Res<()> {
     util::com_init();
     let en = enumerator()?;
     if !devices(&en)?.iter().any(|d| d.id == id) {
-        return Err(crate::tr!("그 출력 장치를 찾지 못했어요", "Couldn't find that output device"));
+        return Err(crate::tr!("그 출력 장치를 찾지 못했어요", "Couldn't find that output device", "找不到该输出设备"));
     }
     let w = util::wide(id);
     unsafe {
@@ -316,20 +316,20 @@ pub fn run(action: &Value) -> Res<()> {
         "device" => {
             let want = util::s(action, "device").to_lowercase();
             if want.is_empty() {
-                return Err(crate::tr!("어느 장치인지 적어 주세요 (device)", "Say which device (device)"));
+                return Err(crate::tr!("어느 장치인지 적어 주세요 (device)", "Say which device (device)", "请指定设备 (device)"));
             }
             let list = devices(&en)?;
             let d = list
                 .iter()
                 .find(|d| d.full.to_lowercase().contains(&want) || d.name.to_lowercase().contains(&want))
-                .ok_or_else(|| crate::tr!("'{}' 출력 장치를 찾지 못했어요", "No output device matching '{}'", util::s(action, "device")))?;
+                .ok_or_else(|| crate::tr!("'{}' 출력 장치를 찾지 못했어요", "No output device matching '{}'", "找不到匹配 '{}' 的输出设备", util::s(action, "device")))?;
             set_device(&d.id)
         }
         "cycle" => {
             let cur = default_id(&en);
             let real: Vec<Dev> = devices(&en)?.into_iter().filter(|d| d.kind != "virtual").collect();
             if real.is_empty() {
-                return Err(crate::tr!("바꿀 출력 장치가 없어요", "No other output device to switch to"));
+                return Err(crate::tr!("바꿀 출력 장치가 없어요", "No other output device to switch to", "没有其他可切换的输出设备"));
             }
             let next = real.iter().position(|d| d.id == cur).map(|i| (i + 1) % real.len()).unwrap_or(0);
             set_device(&real[next].id)
@@ -339,7 +339,7 @@ pub fn run(action: &Value) -> Res<()> {
             set_master(None, Some(!muted))
         }
         "micmute" => {
-            let m = mic(&en).map_err(|_| crate::tr!("마이크를 찾지 못했어요", "No microphone found"))?;
+            let m = mic(&en).map_err(|_| crate::tr!("마이크를 찾지 못했어요", "No microphone found", "未找到麦克风"))?;
             let muted = unsafe { m.GetMute().msg()?.as_bool() };
             set_endpoint(&m, None, Some(!muted))
         }
@@ -349,14 +349,14 @@ pub fn run(action: &Value) -> Res<()> {
 
 pub fn command(req: &Value) -> Res<Value> {
     let app = || util::s(req, "app").to_string();
-    let value = || util::num(req.get("value")).ok_or_else(|| crate::tr!("value가 없어요", "value is missing"));
+    let value = || util::num(req.get("value")).ok_or_else(|| crate::tr!("value가 없어요", "value is missing", "缺少 value"));
     let on = || req.get("value").and_then(Value::as_bool).unwrap_or(false);
     match util::s(req, "cmd") {
         "volume" if app() == MASTER => set_master(Some(value()?), None)?,
         "mute" if app() == MASTER => set_master(None, Some(on()))?,
         "volume" if app() == MIC => set_mic(Some(value()?), None)?,
         "mute" if app() == MIC => set_mic(None, Some(on()))?,
-        "volume" => set_app(&app(), Some(util::num(req.get("value")).ok_or_else(|| crate::tr!("value가 없어요", "value is missing"))?), None)?,
+        "volume" => set_app(&app(), Some(util::num(req.get("value")).ok_or_else(|| crate::tr!("value가 없어요", "value is missing", "缺少 value"))?), None)?,
         "mute" => set_app(&app(), None, Some(req.get("value").and_then(Value::as_bool).unwrap_or(false)))?,
         "device" => set_device(util::s(req, "id"))?,
         _ => return Err("unknown sound cmd".into()),

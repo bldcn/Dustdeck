@@ -185,12 +185,12 @@
   var CSS = '.dc-canvas{display:inline-block;vertical-align:top}' +
     '.dc-text{font-weight:200}' +
     '.dc-text.f-bold{font-weight:600}' +
-    '.dc-text.f-round{font-family:"Avenir Next",Avenir,"Segoe UI",sans-serif;font-weight:500}' +
-    '.dc-text.f-serif{font-family:Georgia,"Times New Roman",serif;font-weight:400}' +
+    '.dc-text.f-round{font-family:"Avenir Next",Avenir,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;font-weight:500}' +
+    '.dc-text.f-serif{font-family:Georgia,"Songti SC","SimSun","Times New Roman",serif;font-weight:400}' +
     '.dc-text.f-mono{font-family:Menlo,Consolas,"Courier New",monospace;font-weight:400;letter-spacing:-0.04em}' +
     '.dc-flip{display:inline-block;vertical-align:top;white-space:nowrap}' +
     '.dc-card{display:inline-block;vertical-align:top;position:relative;text-align:center;font-weight:600;' +
-    'font-family:"Helvetica Neue","Segoe UI",Arial,sans-serif;' +
+    'font-family:"PingFang SC","Microsoft YaHei","Helvetica Neue","Segoe UI",Arial,sans-serif;' +
     '-webkit-transition:-webkit-transform .18s ease-in;transition:transform .18s ease-in}' +
     '.dc-card:after{content:"";position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;background:#000}' +
     '.dc-card.fold{-webkit-transform:scaleY(0.04);transform:scaleY(0.04)}' +

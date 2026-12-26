@@ -41,7 +41,7 @@ fn query(flags: QUERY_DISPLAY_CONFIG_FLAGS) -> Res<Config> {
         let (mut np, mut nm) = (0u32, 0u32);
         let e = unsafe { GetDisplayConfigBufferSizes(flags, &mut np, &mut nm) };
         if e != ERROR_SUCCESS {
-            return Err(crate::tr!("모니터 구성을 읽지 못했어요 ({})", "Couldn't read the monitor layout ({})", e.0));
+            return Err(crate::tr!("모니터 구성을 읽지 못했어요 ({})", "Couldn't read the monitor layout ({})", "无法读取显示器布局（{}）", e.0));
         }
         let mut paths = vec![DISPLAYCONFIG_PATH_INFO::default(); np as usize];
         let mut modes = vec![DISPLAYCONFIG_MODE_INFO::default(); nm as usize];
@@ -50,13 +50,13 @@ fn query(flags: QUERY_DISPLAY_CONFIG_FLAGS) -> Res<Config> {
             continue;
         }
         if e != ERROR_SUCCESS {
-            return Err(crate::tr!("모니터 구성을 읽지 못했어요 ({})", "Couldn't read the monitor layout ({})", e.0));
+            return Err(crate::tr!("모니터 구성을 읽지 못했어요 ({})", "Couldn't read the monitor layout ({})", "无法读取显示器布局（{}）", e.0));
         }
         paths.truncate(np as usize);
         modes.truncate(nm as usize);
         return Ok(Config { paths, modes });
     }
-    Err(crate::tr!("모니터 구성이 계속 바뀌고 있어요", "The monitor layout keeps changing"))
+    Err(crate::tr!("모니터 구성이 계속 바뀌고 있어요", "The monitor layout keeps changing", "显示器布局一直在变化"))
 }
 
 fn set(c: &Config) -> Res<()> {
@@ -70,7 +70,7 @@ fn set(c: &Config) -> Res<()> {
     if r != 0 {
         return Err(crate::tr!(
             "모니터 구성을 바꾸지 못했어요 ({r}). 저장할 때 있던 모니터가 모두 연결돼 있는지 확인하세요",
-            "Couldn't change the monitor layout ({r}). Check that the monitors it had are all connected"
+            "Couldn't change the monitor layout ({r}). Check that the monitors it had are all connected", "无法更改显示器布局（{r}）。请确认保存时的显示器都已连接"
         ));
     }
     Ok(())
@@ -127,7 +127,7 @@ fn describe(c: &Config) -> Vec<Value> {
             let r = p.targetInfo.refreshRate;
             let hz = if r.Denominator > 0 { (r.Numerator as f64 / r.Denominator as f64).round() as u32 } else { 0 };
             let name = target_name(p.targetInfo.adapterId, p.targetInfo.id);
-            json!({"name": if name.is_empty() { crate::tr!("모니터", "Monitor") } else { name },
+            json!({"name": if name.is_empty() { crate::tr!("모니터", "Monitor", "显示器") } else { name },
                    "width": w, "height": h, "hz": hz, "x": x, "y": y, "main": x == 0 && y == 0})
         })
         .collect();
@@ -178,7 +178,7 @@ pub fn apply(layout: &Value) -> Res<()> {
     let paths = layout["paths"].as_str().and_then(from_b64::<DISPLAYCONFIG_PATH_INFO>);
     let modes = layout["modes"].as_str().and_then(from_b64::<DISPLAYCONFIG_MODE_INFO>);
     let (Some(paths), Some(modes)) = (paths, modes) else {
-        return Err(crate::tr!("저장한 모니터 구성이 망가졌어요. 다시 저장해 주세요", "The saved monitor layout is broken. Please save it again"));
+        return Err(crate::tr!("저장한 모니터 구성이 망가졌어요. 다시 저장해 주세요", "The saved monitor layout is broken. Please save it again", "已保存的显示器布局已损坏，请重新保存"));
     };
     let mut target = Config { paths, modes };
     remap(&mut target)?;
@@ -374,7 +374,7 @@ fn path_of(id: &str) -> Res<DISPLAYCONFIG_PATH_INFO> {
         .into_iter()
         .filter(|p| p.flags & 1 != 0)
         .find(|p| source_name(p).trim_start_matches(r"\\.\") == id)
-        .ok_or_else(|| crate::tr!("그 모니터를 찾지 못했어요", "Couldn't find that monitor"))
+        .ok_or_else(|| crate::tr!("그 모니터를 찾지 못했어요", "Couldn't find that monitor", "找不到该显示器"))
 }
 
 /// Brightness 0-100 over the cable (DDC/CI). The monitor must have DDC/CI on in its own menu.
@@ -392,7 +392,7 @@ pub fn set_brightness(id: &str, percent: u32) -> Res<()> {
     if done.is_none() {
         return Err(crate::tr!(
             "이 모니터는 밝기를 바꿀 수 없어요. 모니터 메뉴에서 DDC/CI를 켜 보세요",
-            "This monitor's brightness can't be changed. Try turning on DDC/CI in the monitor's own menu"
+            "This monitor's brightness can't be changed. Try turning on DDC/CI in the monitor's own menu", "无法更改此显示器的亮度。请尝试在显示器自身菜单中启用 DDC/CI"
         ));
     }
     BRIGHT.lock().unwrap().get_or_insert_with(Default::default).insert(gdi, (Instant::now(), Some(percent)));
@@ -403,7 +403,7 @@ pub fn set_brightness(id: &str, percent: u32) -> Res<()> {
 pub fn set_hdr(id: &str, on: bool) -> Res<()> {
     let p = path_of(id)?;
     if hdr_state(&p).is_none() {
-        return Err(crate::tr!("이 모니터는 HDR을 쓸 수 없어요", "This monitor has no HDR"));
+        return Err(crate::tr!("이 모니터는 HDR을 쓸 수 없어요", "This monitor has no HDR", "此显示器不支持 HDR"));
     }
     let mut s = DISPLAYCONFIG_SET_ADVANCED_COLOR_STATE::default();
     s.header.r#type = DISPLAYCONFIG_DEVICE_INFO_SET_ADVANCED_COLOR_STATE;
@@ -413,7 +413,7 @@ pub fn set_hdr(id: &str, on: bool) -> Res<()> {
     s.Anonymous.Anonymous._bitfield = on as u32;
     let r = unsafe { DisplayConfigSetDeviceInfo(&s.header) };
     if r != 0 {
-        return Err(crate::tr!("HDR을 바꾸지 못했어요 ({r})", "Couldn't switch HDR ({r})"));
+        return Err(crate::tr!("HDR을 바꾸지 못했어요 ({r})", "Couldn't switch HDR ({r})", "无法切换 HDR（{r}）"));
     }
     Ok(())
 }

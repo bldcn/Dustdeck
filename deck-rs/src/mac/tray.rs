@@ -81,10 +81,10 @@ pub fn run(port: u64, url: String) {
     let _ = app.setActivationPolicy(NSApplicationActivationPolicy::Accessory);
     app.finishLaunching();
 
-    let open = MenuItem::with_id("editor", crate::tr!("버튼 편집기 열기", "Open button editor"), true, None);
-    let address = MenuItem::with_id("address", crate::tr!("태블릿 주소 복사: {url}", "Copy tablet address: {url}"), true, None);
-    let log = MenuItem::with_id("log", crate::tr!("로그 열기", "Open log"), true, None);
-    let quit = MenuItem::with_id("quit", crate::tr!("Dustdeck 종료", "Quit Dustdeck"), true, None);
+    let open = MenuItem::with_id("editor", crate::tr!("버튼 편집기 열기", "Open button editor", "打开按钮编辑器"), true, None);
+    let address = MenuItem::with_id("address", crate::tr!("태블릿 주소 복사: {url}", "Copy tablet address: {url}", "复制平板地址：{url}"), true, None);
+    let log = MenuItem::with_id("log", crate::tr!("로그 열기", "Open log", "打开日志"), true, None);
+    let quit = MenuItem::with_id("quit", crate::tr!("Dustdeck 종료", "Quit Dustdeck", "退出 Dustdeck"), true, None);
     let menu = Menu::new();
     let _ = menu.append_items(&[&open, &address, &log, &PredefinedMenuItem::separator(), &quit]);
 

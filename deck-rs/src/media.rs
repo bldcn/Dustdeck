@@ -270,7 +270,7 @@ impl Media {
         if (cmd == "back10" || cmd == "fwd10") && self.snapshot()["browser"].as_bool() == Some(true) && !game_in_front() {
             return browser_skip(cmd == "fwd10");
         }
-        let s = self.session()?.ok_or_else(|| crate::tr!("재생 중인 음악 앱이 없어요", "No media app is playing"))?;
+        let s = self.session()?.ok_or_else(|| crate::tr!("재생 중인 음악 앱이 없어요", "No media app is playing", "没有媒体应用正在播放"))?;
         let spotify = sid(&s).to_lowercase().contains("spotify");
         let ok = match cmd {
             "playpause" => s.TryTogglePlayPauseAsync().msg()?.join().msg()?,
@@ -280,13 +280,13 @@ impl Media {
             // Spotify says yes to the media session's requests and then ignores them: press its
             // own buttons instead, with no window brought up.
             "shuffle" | "repeat" if spotify => {
-                let b = uia::find().ok_or_else(|| crate::tr!("스포티파이 창을 열어 두세요", "Keep Spotify's window open"))?;
+                let b = uia::find().ok_or_else(|| crate::tr!("스포티파이 창을 열어 두세요", "Keep Spotify's window open", "请保持 Spotify 窗口打开"))?;
                 let el = if cmd == "shuffle" { &b.shuffle } else { &b.repeat };
                 if !uia::enabled(el) {
                     return Err(if cmd == "shuffle" {
-                        crate::tr!("셔플이 꺼져 있어요", "Shuffle is off here")
+                        crate::tr!("셔플이 꺼져 있어요", "Shuffle is off here", "此处随机播放已关闭")
                     } else {
-                        crate::tr!("반복이 꺼져 있어요", "Repeat is off here")
+                        crate::tr!("반복이 꺼져 있어요", "Repeat is off here", "此处循环播放已关闭")
                     });
                 }
                 uia::press(el)?;
@@ -308,7 +308,7 @@ impl Media {
             }
             "seek" | "back10" | "fwd10" => {
                 let target = if cmd == "seek" {
-                    util::num(value).ok_or_else(|| crate::tr!("value가 없어요", "value is missing"))?
+                    util::num(value).ok_or_else(|| crate::tr!("value가 없어요", "value is missing", "缺少 value"))?
                 } else {
                     self.refresh()?;
                     let st = self.snapshot();
@@ -321,7 +321,7 @@ impl Media {
             other => return Err(format!("unknown media cmd: {other}")),
         };
         if !ok {
-            return Err(crate::tr!("음악 앱이 명령을 받지 않았어요", "The media app ignored the command"));
+            return Err(crate::tr!("음악 앱이 명령을 받지 않았어요", "The media app ignored the command", "媒体应用忽略了该命令"));
         }
         thread::sleep(Duration::from_millis(300));
         self.refresh()
@@ -356,7 +356,7 @@ pub fn app_volume(cmd: &str) -> Res<()> {
 /// The browser window showing the tab that plays. A browser window's title is the title of
 /// its front tab, so match it against the media title.
 pub fn media_window(app: &str, title: &str) -> Res<Hwnd> {
-    let exe = BROWSER_EXE.iter().find(|(a, _)| *a == app).map(|(_, e)| *e).ok_or_else(|| crate::tr!("지금 미디어가 브라우저에서 재생 중이 아니에요", "Nothing is playing in a browser"))?;
+    let exe = BROWSER_EXE.iter().find(|(a, _)| *a == app).map(|(_, e)| *e).ok_or_else(|| crate::tr!("지금 미디어가 브라우저에서 재생 중이 아니에요", "Nothing is playing in a browser", "浏览器中没有正在播放的内容"))?;
     let windows = input::list_windows(Some(exe));
     let title = title.trim();
     if let Some((w, _)) = windows.iter().find(|(_, t)| !title.is_empty() && t.contains(title)) {
@@ -369,7 +369,7 @@ pub fn media_window(app: &str, title: &str) -> Res<Hwnd> {
     if windows.len() == 1 && title.is_empty() {
         return Ok(windows[0].0);
     }
-    Err(crate::tr!("재생 중인 탭을 찾지 못했어요. 그 탭이 브라우저 윈도우의 맨 앞 탭이어야 해요", "Couldn't find the playing tab. It has to be the selected tab of its browser window"))
+    Err(crate::tr!("재생 중인 탭을 찾지 못했어요. 그 탭이 브라우저 윈도우의 맨 앞 탭이어야 해요", "Couldn't find the playing tab. It has to be the selected tab of its browser window", "找不到正在播放的标签页。它必须是其浏览器窗口中选中的标签页"))
 }
 
 /// Shuffle as "on"/"off", repeat as "none"/"list"/"track".
@@ -510,7 +510,7 @@ fn player_fullscreen(hwnd: Hwnd) -> Res<()> {
     let last = stdout.trim().lines().last().unwrap_or("").trim().to_string();
     if !["button", "class", "corner", "video"].contains(&last.as_str()) {
         crate::log!("fullscreen.ps1: {} {}", stdout.trim(), String::from_utf8_lossy(&out.stderr).trim());
-        return Err(crate::tr!("이 사이트에서 전체화면 버튼을 찾지 못했어요", "Couldn't find a fullscreen button on this site"));
+        return Err(crate::tr!("이 사이트에서 전체화면 버튼을 찾지 못했어요", "Couldn't find a fullscreen button on this site", "在此站点找不到全屏按钮"));
     }
     crate::log!("fullscreen via {last}");
     Ok(())
@@ -563,7 +563,7 @@ fn browser_step(forward: bool) -> Res<()> {
     let st = MEDIA.snapshot();
     let hwnd = media_window(util::s(&st, "app"), util::s(&st, "title"))?;
     if !input::window_title(hwnd).contains(" - YouTube") {
-        return Err(crate::tr!("이 사이트는 다음·이전 영상으로 못 넘겨요", "This site can't skip between videos"));
+        return Err(crate::tr!("이 사이트는 다음·이전 영상으로 못 넘겨요", "This site can't skip between videos", "此站点无法在视频之间跳转"));
     }
     let address = uia::address(hwnd).unwrap_or_default();
     if address.contains("/shorts/") {
@@ -613,7 +613,7 @@ pub fn video_ontop() -> Res<bool> {
     if st["browser"].as_bool() != Some(true) {
         return Err(crate::tr!(
             "브라우저에서 재생 중인 영상만 항상 위로 둘 수 있어요",
-            "Only a video playing in a browser can be kept on top"
+            "Only a video playing in a browser can be kept on top", "只有浏览器中播放的视频才能置顶"
         ));
     }
     let hwnd = media_window(util::s(&st, "app"), util::s(&st, "title"))?;
@@ -633,12 +633,12 @@ pub fn browser_key(cmd: &str) -> Res<()> {
     if (cmd == "slower" || cmd == "faster") && is_netflix(&input::window_title(hwnd)) {
         return Err(crate::tr!(
             "넷플릭스는 이 버튼으로 속도를 못 바꿔요. 넷플릭스 화면의 속도 메뉴를 써 주세요",
-            "Netflix speed can't be changed from here. Use the speed menu in the Netflix player"
+            "Netflix speed can't be changed from here. Use the speed menu in the Netflix player", "无法在此更改 Netflix 播放速度。请使用 Netflix 播放器中的速度菜单"
         ));
     }
     let previous = input::foreground();
     input::focus_window(hwnd)?;
-    let combo = browser_key_combo(cmd).ok_or_else(|| crate::tr!("잘못된 명령", "Unknown command"))?;
+    let combo = browser_key_combo(cmd).ok_or_else(|| crate::tr!("잘못된 명령", "Unknown command", "未知命令"))?;
     if cmd == "fullscreen" {
         // YouTube and Netflix both toggle fullscreen with F; other sites get their button clicked.
         let window_title = input::window_title(hwnd);

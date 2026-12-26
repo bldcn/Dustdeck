@@ -502,7 +502,7 @@ function renderIpad() {
       h('div', { class: 'm-cols m-size', title: T('왼쪽 크기') }, [['small', T('작게')], ['normal', T('보통')], ['large', T('크게')]].map(([v, t], i) =>
         h('button', { class: (state.deck.navSize || 'normal') === v ? 'on' : '', title: t,
           onclick: () => { if (v === 'normal') delete state.deck.navSize; else state.deck.navSize = v; changed(); renderIpad(); } },
-          h('span', { class: 'ga', style: `font-size:${9 + i * 2}px` }, LANG === 'en' ? 'A' : '가'))))) :
+          h('span', { class: 'ga', style: `font-size:${9 + i * 2}px` }, LANG === 'en' ? 'A' : LANG === 'zh' ? '汉' : '가'))))) :
     click('m-tab add', false, f === 'newpage', () => select('newpage'),
       h('div', { class: 'm-ti plus' }, '+'), h('div', { class: 'm-tl' }, T('페이지 추가')))),
     // below everything: the first free cell after the last tab
@@ -1166,7 +1166,7 @@ function settingsPanel(part) {
     await save();
     sessionStorage.setItem('deck.edit.reopen', 'settings');
     location.reload();
-  } }, h('option', { value: 'ko', selected: LANG === 'ko' }, '한국어'), h('option', { value: 'en', selected: LANG === 'en' }, 'English'));
+  } }, h('option', { value: 'ko', selected: LANG === 'ko' }, '한국어'), h('option', { value: 'en', selected: LANG === 'en' }, 'English'), h('option', { value: 'zh', selected: LANG === 'zh' }, '简体中文'));
   const clock = state.deck.clock || {};
   // a small tablet-shaped preview of the idle screen (landscape, about a third of an iPad's size)
   const pvTime = h('div', { class: 'cp-time' }), pvDate = h('div', { class: 'cp-date' });
@@ -1180,7 +1180,9 @@ function settingsPanel(part) {
     }
     pvDate.textContent = LANG === 'en'
       ? now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
-      : (now.getMonth() + 1) + '월 ' + now.getDate() + '일 ' + '일월화수목금토'[now.getDay()] + '요일';
+      : LANG === 'zh'
+        ? (now.getMonth() + 1) + '月' + now.getDate() + '日 星期' + '日一二三四五六'[now.getDay()]
+        : (now.getMonth() + 1) + '월 ' + now.getDate() + '일 ' + '일월화수목금토'[now.getDay()] + '요일';
     clockFont.disabled = (c.style || 'digital') !== 'digital';
   };
   const setClock = (k, v) => { state.deck.clock = Object.assign({}, state.deck.clock || {}, { [k]: v }); drawPreview(); changed(); };
@@ -1207,9 +1209,9 @@ function settingsPanel(part) {
       if (v === 'left') delete state.deck.tabSide; else state.deck.tabSide = v;
       changed(); renderPanel();
     } }, label)));
-  const updates = h('input', { type: 'checkbox', checked: state.deck.updateCheck !== false });
+  const updates = h('input', { type: 'checkbox', checked: state.deck.updateCheck === true });
   updates.addEventListener('change', () => {
-    if (updates.checked) delete state.deck.updateCheck; else state.deck.updateCheck = false;
+    state.deck.updateCheck = updates.checked;
     changed();
   });
   const follow = h('input', { type: 'checkbox', checked: !!state.deck.autopage });

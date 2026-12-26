@@ -66,7 +66,7 @@ impl Lights {
     }
 
     fn resolve(&self, name: &str, cfg: &Value) -> Res<String> {
-        let lc = cfg.get("lights").and_then(|l| l.get(name)).ok_or(crate::tr!("deck.json에 없는 조명: {name}", "No light named {name} in deck.json"))?;
+        let lc = cfg.get("lights").and_then(|l| l.get(name)).ok_or(crate::tr!("deck.json에 없는 조명: {name}", "No light named {name} in deck.json", "deck.json 中没有名为 {name} 的灯光"))?;
         if !util::s(lc, "ip").is_empty() {
             return Ok(util::s(lc, "ip").to_string());
         }
@@ -79,7 +79,7 @@ impl Lights {
             self.discover(2.0);
         }
         let inner = self.inner.lock().unwrap();
-        inner.found.get(&id).map(|v| util::s(v, "ip").to_string()).ok_or(crate::tr!("조명을 찾지 못함: {name}", "Light not found: {name}"))
+        inner.found.get(&id).map(|v| util::s(v, "ip").to_string()).ok_or(crate::tr!("조명을 찾지 못함: {name}", "Light not found: {name}", "找不到灯光：{name}"))
     }
 
     fn call(&self, ip: &str, method: &str, params: Value) -> Res<Value> {
@@ -112,7 +112,7 @@ impl Lights {
                 }
             }
         }
-        Err(crate::tr!("조명 응답 없음", "The light didn't answer"))
+        Err(crate::tr!("조명 응답 없음", "The light didn't answer", "灯光没有响应"))
     }
 
     fn refresh(&self, name: &str, cfg: &Value) {
@@ -162,7 +162,7 @@ impl Lights {
 
     fn one(&self, name: &str, cmd: &str, val: &Value, dur: i64, cfg: &Value) -> Res<()> {
         let ip = self.resolve(name, cfg)?;
-        let v = || num(Some(val)).map(|x| x as i64).ok_or_else(|| crate::tr!("value가 숫자가 아니에요", "value is not a number"));
+        let v = || num(Some(val)).map(|x| x as i64).ok_or_else(|| crate::tr!("value가 숫자가 아니에요", "value is not a number", "value 不是数字"));
         let on = || self.call(&ip, "set_power", json!(["on", "smooth", dur]));
         match cmd {
             "toggle" => self.call(&ip, "toggle", json!([]))?,

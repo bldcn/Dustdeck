@@ -75,7 +75,7 @@ pub fn dir() -> PathBuf {
 /// Copies a rectangle of the screen (physical pixels, virtual-screen coordinates) as BGRA.
 fn grab_bgra(x: i32, y: i32, w: i32, h: i32) -> Res<Vec<u8>> {
     if w <= 0 || h <= 0 {
-        return Err(crate::tr!("찍을 곳의 크기가 0이에요", "Nothing to capture there"));
+        return Err(crate::tr!("찍을 곳의 크기가 0이에요", "Nothing to capture there", "这里没有可截取的内容"));
     }
     unsafe {
         let screen = GetDC(None);
@@ -100,7 +100,7 @@ fn grab_bgra(x: i32, y: i32, w: i32, h: i32) -> Res<Vec<u8>> {
         let _ = DeleteDC(mem);
         ReleaseDC(None, screen);
         if blt.is_err() || lines != h {
-            return Err(crate::tr!("화면을 읽지 못했어요", "Couldn't read the screen"));
+            return Err(crate::tr!("화면을 읽지 못했어요", "Couldn't read the screen", "无法读取屏幕"));
         }
         Ok(bgra)
     }
@@ -126,7 +126,7 @@ fn grab(x: i32, y: i32, w: i32, h: i32) -> Res<Img> {
 fn desktop() -> Res<(i32, i32, i32, i32)> {
     let mons = input::monitor_rects();
     if mons.is_empty() {
-        return Err(crate::tr!("모니터를 찾지 못했어요", "Couldn't find a monitor"));
+        return Err(crate::tr!("모니터를 찾지 못했어요", "Couldn't find a monitor", "找不到显示器"));
     }
     let (l, t) = (mons.iter().map(|m| m.0).min().unwrap(), mons.iter().map(|m| m.1).min().unwrap());
     let (r, b) = (mons.iter().map(|m| m.2).max().unwrap(), mons.iter().map(|m| m.3).max().unwrap());
@@ -145,7 +145,7 @@ fn active_window() -> Res<isize> {
         return Ok(fg);
     }
     input::alt_tab_windows().into_iter().find(|w| !input::is_minimized(*w))
-        .ok_or_else(|| crate::tr!("열린 윈도우가 없어요", "No window is open"))
+        .ok_or_else(|| crate::tr!("열린 윈도우가 없어요", "No window is open", "没有打开的窗口"))
 }
 
 fn spec_of(what: &str, monitor: usize) -> Res<Spec> {
@@ -162,12 +162,12 @@ fn area(spec: &Spec) -> Res<(i32, i32, i32, i32)> {
     Ok(match *spec {
         Spec::Monitor(n) => {
             let mons = input::monitor_rects();
-            let m = mons.get(n - 1).ok_or_else(|| crate::tr!("{n}번 모니터가 없어요", "There is no monitor {n}"))?;
+            let m = mons.get(n - 1).ok_or_else(|| crate::tr!("{n}번 모니터가 없어요", "There is no monitor {n}", "没有 {n} 号显示器"))?;
             (m.0, m.1, m.2 - m.0, m.3 - m.1)
         }
         Spec::Window(w) => {
             if !unsafe { windows::Win32::UI::WindowsAndMessaging::IsWindow(Some(windows::Win32::Foundation::HWND(w as *mut _))) }.as_bool() {
-                return Err(crate::tr!("그 윈도우가 닫혔어요", "That window has closed"));
+                return Err(crate::tr!("그 윈도우가 닫혔어요", "That window has closed", "该窗口已关闭"));
             }
             let (l, t, r, b) = input::window_bounds(w);
             (l, t, r - l, b - t)
@@ -210,7 +210,7 @@ fn decode(path: &std::path::Path) -> Res<Img> {
         png::ColorType::Rgba => buf.chunks_exact(4).flat_map(|p| [p[0], p[1], p[2]]).collect(),
         png::ColorType::Grayscale => buf.iter().flat_map(|&g| [g, g, g]).collect(),
         png::ColorType::GrayscaleAlpha => buf.chunks_exact(2).flat_map(|p| [p[0], p[0], p[0]]).collect(),
-        _ => return Err(crate::tr!("읽을 수 없는 그림이에요", "Can't read that picture")),
+        _ => return Err(crate::tr!("읽을 수 없는 그림이에요", "Can't read that picture", "无法读取该图片")),
     };
     Ok(Img { w, h, rgb })
 }
@@ -267,11 +267,11 @@ fn save(img: &Img) -> Res<String> {
 /// A shot's file, only by a plain name that is in the folder.
 fn file_of(name: &str) -> Res<PathBuf> {
     if name.is_empty() || name.contains(['/', '\\', ':']) || name.contains("..") || !name.to_lowercase().ends_with(".png") {
-        return Err(crate::tr!("잘못된 파일 이름", "Bad file name"));
+        return Err(crate::tr!("잘못된 파일 이름", "Bad file name", "文件名无效"));
     }
     let p = dir().join(name);
     if !p.is_file() {
-        return Err(crate::tr!("그 스크린샷이 없어요", "That screenshot is gone"));
+        return Err(crate::tr!("그 스크린샷이 없어요", "That screenshot is gone", "该截图已不存在"));
     }
     Ok(p)
 }
@@ -323,14 +323,14 @@ fn to_clipboard(img: &Img) -> Res<()> {
         }
         if !opened {
             let _ = GlobalFree(Some(mem));
-            return Err(crate::tr!("다른 프로그램이 클립보드를 쓰고 있어요", "Another program is using the clipboard"));
+            return Err(crate::tr!("다른 프로그램이 클립보드를 쓰고 있어요", "Another program is using the clipboard", "另一个程序正在使用剪贴板"));
         }
         let _ = EmptyClipboard();
         let r = SetClipboardData(8 /* CF_DIB */, Some(HANDLE(mem.0)));
         let _ = CloseClipboard();
         if r.is_err() {
             let _ = GlobalFree(Some(mem));
-            return Err(crate::tr!("클립보드에 넣지 못했어요", "Couldn't put it on the clipboard"));
+            return Err(crate::tr!("클립보드에 넣지 못했어요", "Couldn't put it on the clipboard", "无法复制到剪贴板"));
         }
     }
     Ok(())
@@ -353,7 +353,7 @@ pub fn take(what: &str, monitor: usize) -> Res<String> {
 
 /// The last shot's place once more (the same monitor, window or part of the screen).
 pub fn again() -> Res<String> {
-    let spec = LAST.lock().unwrap().clone().ok_or_else(|| crate::tr!("아직 찍은 게 없어요", "Nothing has been taken yet"))?;
+    let spec = LAST.lock().unwrap().clone().ok_or_else(|| crate::tr!("아직 찍은 게 없어요", "Nothing has been taken yet", "还没有截过图"))?;
     if let Spec::Scroll = spec {
         return scroll_shot();
     }
@@ -367,7 +367,7 @@ pub fn repeat_start(what: &str, monitor: usize, every: u32, count: u32) -> Res<(
     let (every, count) = (every.clamp(1, 3600), count.clamp(1, 500));
     let spec = if what == "again" {
         match LAST.lock().unwrap().clone() {
-            Some(Spec::Scroll) | None => return Err(crate::tr!("먼저 한 번 찍어 주세요", "Take one shot first")),
+            Some(Spec::Scroll) | None => return Err(crate::tr!("먼저 한 번 찍어 주세요", "Take one shot first", "请先截一张")),
             Some(s) => s,
         }
     } else {
@@ -376,7 +376,7 @@ pub fn repeat_start(what: &str, monitor: usize, every: u32, count: u32) -> Res<(
     {
         let mut r = REPEAT.lock().unwrap();
         if r.is_some() {
-            return Err(crate::tr!("반복 캡처가 이미 돌고 있어요", "Repeated shots are already running"));
+            return Err(crate::tr!("반복 캡처가 이미 돌고 있어요", "Repeated shots are already running", "连续截图已在运行"));
         }
         *r = Some((0, count, every));
     }
@@ -474,7 +474,7 @@ pub fn scroll_shot() -> Res<String> {
     use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, SetCursorPos};
     let (x, y, w, h) = area(&Spec::Window(active_window()?))?;
     if w < 50 || h < 100 {
-        return Err(crate::tr!("앞에 있는 윈도우가 너무 작아요", "The window in front is too small"));
+        return Err(crate::tr!("앞에 있는 윈도우가 너무 작아요", "The window in front is too small", "前台窗口太小"));
     }
     let _px = PhysicalPixels::new();
     let mut cursor = POINT::default();
@@ -598,7 +598,7 @@ pub fn delete(name: &str) -> Res<()> {
     };
     let r = unsafe { SHFileOperationW(&mut op) };
     if r != 0 {
-        return Err(crate::tr!("지우지 못했어요 ({r})", "Couldn't delete it ({r})"));
+        return Err(crate::tr!("지우지 못했어요 ({r})", "Couldn't delete it ({r})", "删除失败（{r}）"));
     }
     Ok(())
 }
@@ -757,7 +757,7 @@ mod pick {
                 if let Some(m) = self.mons.iter().find(|r| inside(r, self.cur)) {
                     let hint = crate::tr!(
                         "  끌어서 영역을 고르거나, 윈도우를 누르세요 · Esc 또는 오른쪽 클릭: 취소  ",
-                        "  Drag over a part, or click a window · Esc or right-click: cancel  "
+                        "  Drag over a part, or click a window · Esc or right-click: cancel  ", "  拖动选择区域，或点击窗口 · Esc 或右键点击：取消  "
                     );
                     let t: Vec<u16> = hint.encode_utf16().collect();
                     let _ = TextOutW(b, m.left + 24, m.top + 24, &t);
@@ -924,7 +924,7 @@ mod pick {
 /// Puts the crosshair up on the PC; the shot is saved when something is picked there.
 pub fn pick() -> Res<()> {
     if PICKING.swap(true, Ordering::SeqCst) {
-        return Err(crate::tr!("PC에 이미 십자선이 떠 있어요", "The crosshair is already up on the PC"));
+        return Err(crate::tr!("PC에 이미 십자선이 떠 있어요", "The crosshair is already up on the PC", "PC 上已显示十字线"));
     }
     std::thread::spawn(|| {
         if let Err(e) = pick::run() {
@@ -966,7 +966,7 @@ fn folder_dialog() -> Res<Option<String>> {
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
         let d: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER).msg()?;
         d.SetOptions(d.GetOptions().msg()? | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM).msg()?;
-        let _ = d.SetTitle(&HSTRING::from(crate::tr!("스크린샷을 저장할 폴더", "Folder for screenshots")));
+        let _ = d.SetTitle(&HSTRING::from(crate::tr!("스크린샷을 저장할 폴더", "Folder for screenshots", "截图保存文件夹")));
         if let Ok(item) = SHCreateItemFromParsingName::<_, _, IShellItem>(&HSTRING::from(dir().as_os_str()), None) {
             let _ = d.SetFolder(&item);
         }

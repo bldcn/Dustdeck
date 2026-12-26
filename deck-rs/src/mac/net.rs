@@ -12,7 +12,7 @@ pub struct Response {
 /// One request. headers: ("Name", "value") pairs. Waits at most `timeout_s` seconds.
 pub fn request(method: &str, url: &str, headers: &[(String, String)], body: Option<&[u8]>, timeout_s: i32) -> Result<Response, String> {
     if !url.starts_with("http://") && !url.starts_with("https://") {
-        return Err(crate::tr!("주소가 올바르지 않아요: {url}", "Not a valid address: {url}"));
+        return Err(crate::tr!("주소가 올바르지 않아요: {url}", "Not a valid address: {url}", "地址无效：{url}"));
     }
     let mut cmd = Command::new("curl");
     cmd.args(["-sS", "-L", "--max-time", &timeout_s.max(1).to_string(), "-X", method, "-o", "-", "-w", "\n%{http_code}"]);
@@ -37,10 +37,10 @@ pub fn request(method: &str, url: &str, headers: &[(String, String)], body: Opti
     if !out.status.success() {
         let why = String::from_utf8_lossy(&out.stderr).trim().to_string();
         return Err(match out.status.code() {
-            Some(6) => crate::tr!("그런 주소를 찾을 수 없어요", "no such host"),
-            Some(7) => crate::tr!("연결할 수 없어요 (꺼져 있거나 막혀 있어요)", "can't connect (off or blocked)"),
-            Some(28) => crate::tr!("시간이 초과됐어요", "timed out"),
-            Some(35 | 51 | 58 | 60) => crate::tr!("보안 인증서 문제예요", "certificate problem"),
+            Some(6) => crate::tr!("그런 주소를 찾을 수 없어요", "no such host", "找不到该主机"),
+            Some(7) => crate::tr!("연결할 수 없어요 (꺼져 있거나 막혀 있어요)", "can't connect (off or blocked)", "无法连接（设备已关闭或被拦截）"),
+            Some(28) => crate::tr!("시간이 초과됐어요", "timed out", "已超时"),
+            Some(35 | 51 | 58 | 60) => crate::tr!("보안 인증서 문제예요", "certificate problem", "证书有问题"),
             _ if why.is_empty() => "curl failed".to_string(),
             _ => why,
         });

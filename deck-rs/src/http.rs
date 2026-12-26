@@ -111,7 +111,7 @@ pub fn handle(mut req: Request) {
         let mut body = String::new();
         let _ = req.as_reader().take(4_000_000).read_to_string(&mut body);
         match serde_json::from_str::<Value>(if body.trim().is_empty() { "{}" } else { &body }) {
-            Err(_) => err(400, &crate::tr!("잘못된 요청", "Bad request")),
+            Err(_) => err(400, &crate::tr!("잘못된 요청", "Bad request", "请求无效")),
             Ok(data) => post(&path, &data, authed, local, &remote),
         }
     } else {
@@ -146,7 +146,7 @@ fn get(path: &str, query: &str, authed: bool, local: bool) -> Reply {
     }
     if path == "/edit" || path == "/edit.html" || path.starts_with("/api/edit/") {
         if !local {
-            return err(403, &crate::tr!("편집은 PC에서만 할 수 있어요", "The editor only opens on the PC itself"));
+            return err(403, &crate::tr!("편집은 PC에서만 할 수 있어요", "The editor only opens on the PC itself", "编辑器只能在 PC 本机打开"));
         }
         return match path {
             "/edit" | "/edit.html" => html("edit.html"),
@@ -207,7 +207,7 @@ fn get(path: &str, query: &str, authed: bool, local: bool) -> Reply {
         return err(404, "not found");
     }
     if !authed {
-        return err(401, &crate::tr!("PC와 연결이 필요해요", "Connect to the PC first"));
+        return err(401, &crate::tr!("PC와 연결이 필요해요", "Connect to the PC first", "请先连接 PC"));
     }
     let (cfg, version) = match util::load_config() {
         Ok(c) => c,
@@ -300,7 +300,7 @@ fn post(path: &str, req: &Value, authed: bool, local: bool, remote: &str) -> Rep
     }
     if let Some(what) = path.strip_prefix("/api/edit/") {
         if !local {
-            return err(403, &crate::tr!("편집은 PC에서만 할 수 있어요", "The editor only opens on the PC itself"));
+            return err(403, &crate::tr!("편집은 PC에서만 할 수 있어요", "The editor only opens on the PC itself", "编辑器只能在 PC 本机打开"));
         }
         return result(match what {
             // "base": the version the editor last read; if the file changed since (the CLI, a hand
@@ -308,7 +308,7 @@ fn post(path: &str, req: &Value, authed: bool, local: bool, remote: &str) -> Rep
             "save" => match (req.get("base").and_then(Value::as_str), util::load_config()) {
                 (Some(base), Ok((_, now))) if base != now => Ok(json!({"ok": false, "conflict": true})),
                 // an editor page from before this check: it can't tell, so it must reload first
-                (None, _) => Err(crate::tr!("편집 화면을 새로고침(F5)해 주세요", "Please reload the editor (F5)")),
+                (None, _) => Err(crate::tr!("편집 화면을 새로고침(F5)해 주세요", "Please reload the editor (F5)", "请刷新编辑器（F5）")),
                 _ => editor::save_deck(req.get("deck").unwrap_or(&Value::Null))
                     .map(|_| json!({"ok": true, "version": util::load_config().map(|(_, v)| v).unwrap_or_default()})),
             },
@@ -332,7 +332,7 @@ fn post(path: &str, req: &Value, authed: bool, local: bool, remote: &str) -> Rep
         });
     }
     if !authed {
-        return err(401, &crate::tr!("PC와 연결이 필요해요", "Connect to the PC first"));
+        return err(401, &crate::tr!("PC와 연결이 필요해요", "Connect to the PC first", "请先连接 PC"));
     }
     match path {
         "/api/media" => media_post(req),
@@ -371,7 +371,7 @@ fn post(path: &str, req: &Value, authed: bool, local: bool, remote: &str) -> Rep
 fn set_stay(req: &Value) -> Res<Value> {
     let (mut cfg, _) = util::load_config()?;
     let idx = |k: &str| req.get(k).and_then(Value::as_u64).map(|v| v as usize);
-    let missing = || crate::tr!("그 페이지를 찾지 못했어요", "That page was not found");
+    let missing = || crate::tr!("그 페이지를 찾지 못했어요", "That page was not found", "找不到该页面");
     let pi = idx("page").ok_or_else(missing)?;
     let mut target = cfg.get_mut("pages").and_then(|p| p.get_mut(pi)).ok_or_else(missing)?;
     if let Some(s) = idx("section") {
@@ -388,7 +388,7 @@ fn set_stay(req: &Value) -> Res<Value> {
 }
 
 fn press(req: &Value) -> Reply {
-    let Ok((cfg, _)) = util::load_config() else { return err(500, &crate::tr!("deck.json을 읽지 못했어요", "Couldn't read deck.json")) };
+    let Ok((cfg, _)) = util::load_config() else { return err(500, &crate::tr!("deck.json을 읽지 못했어요", "Couldn't read deck.json", "无法读取 deck.json")) };
     let idx = |k: &str| req.get(k).and_then(|v| v.as_u64().or_else(|| v.as_str()?.parse().ok())).map(|v| v as usize);
     let button = (|| {
         let mut pg = cfg.get("pages")?.get(idx("page")?)?;
@@ -397,7 +397,7 @@ fn press(req: &Value) -> Reply {
         }
         pg.get("buttons")?.get(idx("button")?).filter(|b| !b.is_null()).cloned()
     })();
-    let Some(button) = button else { return err(400, &crate::tr!("잘못된 버튼", "Unknown button")) };
+    let Some(button) = button else { return err(400, &crate::tr!("잘못된 버튼", "Unknown button", "未知按钮")) };
     let hold = req.get("hold").and_then(Value::as_bool).unwrap_or(false);
     let label = format!("{}{}", util::s(&button, "label"), if hold { " (hold)" } else { "" });
     match run_action(button.get(if hold { "hold" } else { "action" }).unwrap_or(&Value::Null), &cfg) {
@@ -432,7 +432,7 @@ fn power(req: &Value) -> Res<Value> {
         "shutdown" => {
             let delay = util::num(req.get("delay")).unwrap_or(-1.0) as i64;
             if ![0, 30, 60, 300, 600, 1800, 3600].contains(&delay) {
-                return Err(crate::tr!("잘못된 시간", "Bad delay"));
+                return Err(crate::tr!("잘못된 시간", "Bad delay", "延迟时间无效"));
             }
             let mine = GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
             *SHUTDOWN_AT.lock().unwrap() = Some(std::time::Instant::now() + std::time::Duration::from_secs(delay as u64));
@@ -451,10 +451,10 @@ fn power(req: &Value) -> Res<Value> {
             let had = SHUTDOWN_AT.lock().unwrap().take().is_some();
             crate::log!("shutdown cancelled");
             if !had {
-                return Err(crate::tr!("예약된 종료가 없어요", "No shutdown is scheduled"));
+                return Err(crate::tr!("예약된 종료가 없어요", "No shutdown is scheduled", "没有已计划的关机"));
             }
         }
-        _ => return Err(crate::tr!("잘못된 명령", "Unknown command")),
+        _ => return Err(crate::tr!("잘못된 명령", "Unknown command", "未知命令")),
     }
     Ok(json!({"ok": true, "shutdown_in": power_left()}))
 }
@@ -471,7 +471,7 @@ fn power(req: &Value) -> Res<Value> {
         "shutdown" => {
             let delay = util::num(req.get("delay")).unwrap_or(-1.0) as i64;
             if ![0, 30, 60, 300, 600, 1800, 3600].contains(&delay) {
-                return Err(crate::tr!("잘못된 시간", "Bad delay"));
+                return Err(crate::tr!("잘못된 시간", "Bad delay", "延迟时间无效"));
             }
             let _ = run(&["/a"]); // replace an earlier timer
             run(&["/s", "/t", &delay.to_string()])?;
@@ -482,9 +482,9 @@ fn power(req: &Value) -> Res<Value> {
             let r = run(&["/a"]);
             *SHUTDOWN_AT.lock().unwrap() = None;
             crate::log!("shutdown cancelled");
-            r.map_err(|_| crate::tr!("예약된 종료가 없어요", "No shutdown is scheduled"))?;
+            r.map_err(|_| crate::tr!("예약된 종료가 없어요", "No shutdown is scheduled", "没有已计划的关机"))?;
         }
-        _ => return Err(crate::tr!("잘못된 명령", "Unknown command")),
+        _ => return Err(crate::tr!("잘못된 명령", "Unknown command", "未知命令")),
     }
     Ok(json!({"ok": true, "shutdown_in": power_left()}))
 }
@@ -512,13 +512,13 @@ fn media_post(req: &Value) -> Reply {
         "mute" => input::send_hotkey("volumemute", 1),
         c if media::browser_key_combo(c).is_some() => media::browser_key(c),
         c if MEDIA_CMDS.contains(&c) => MEDIA.command(c, req.get("value")),
-        _ => return err(400, &crate::tr!("잘못된 명령", "Unknown command")),
+        _ => return err(400, &crate::tr!("잘못된 명령", "Unknown command", "未知命令")),
     };
     match r {
         Ok(()) => ok(json!({"ok": true, "media": media::tablet_snapshot()})),
         Err(e) => {
             crate::log!("media failed: {cmd} {e}");
-            let e = if e.is_empty() { crate::tr!("음악 앱 응답 없음", "The music app didn't answer") } else { e };
+            let e = if e.is_empty() { crate::tr!("음악 앱 응답 없음", "The music app didn't answer", "音乐应用没有响应") } else { e };
             ok(json!({"ok": false, "error": e, "media": media::tablet_snapshot()}))
         }
     }
@@ -548,7 +548,7 @@ fn capture_cmd(req: &Value) -> Res<Value> {
             std::process::Command::new("explorer.exe").arg(c::dir()).spawn().map_err(|e| e.to_string())?;
         }
         "delete" => c::delete(name)?,
-        _ => return Err(crate::tr!("잘못된 명령", "Unknown command")),
+        _ => return Err(crate::tr!("잘못된 명령", "Unknown command", "未知命令")),
     }
     let mut v = c::state();
     v["shot"] = json!(shot);
@@ -571,7 +571,7 @@ fn monitors_cmd(req: &Value) -> Res<Value> {
             let (cfg, _) = util::load_config()?;
             run_action(&json!({"type": "display", "name": util::s(req, "name")}), &cfg)?;
         }
-        _ => return Err(crate::tr!("잘못된 명령", "Unknown command")),
+        _ => return Err(crate::tr!("잘못된 명령", "Unknown command", "未知命令")),
     }
     let cfg = util::load_config().map(|(c, _)| c).unwrap_or(Value::Null);
     Ok(monitors_state(&cfg))
@@ -584,6 +584,6 @@ fn display_cmd(cmd: &str) -> Reply {
             Ok(json!({"ok": true}))
         }
         "undo" => crate::display::undo().map(|_| json!({"ok": true})),
-        _ => Err(crate::tr!("잘못된 명령", "Unknown command")),
+        _ => Err(crate::tr!("잘못된 명령", "Unknown command", "未知命令")),
     })
 }

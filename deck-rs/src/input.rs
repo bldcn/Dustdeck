@@ -124,7 +124,7 @@ fn key_input(vk: u16, up: bool, unicode: Option<u16>) -> INPUT {
 fn send(inputs: &[INPUT]) -> Res<()> {
     let sent = unsafe { SendInput(inputs, std::mem::size_of::<INPUT>() as i32) };
     if sent as usize != inputs.len() {
-        return Err(crate::tr!("SendInput blocked (관리자 권한 윈도우가 앞에 있으면 막혀요)", "SendInput blocked (Windows blocks it while an admin window is in front)"));
+        return Err(crate::tr!("SendInput blocked (관리자 권한 윈도우가 앞에 있으면 막혀요)", "SendInput blocked (Windows blocks it while an admin window is in front)", "SendInput 被阻止（管理员窗口在前台时 Windows 会阻止它）"));
     }
     Ok(())
 }
@@ -423,7 +423,7 @@ pub fn focus_window(hwnd: Hwnd) -> Res<()> {
             sleep(Duration::from_millis(150));
         }
         if foreground() != hwnd {
-            return Err(crate::tr!("윈도우를 앞으로 가져오지 못했어요", "Couldn't bring the window to the front"));
+            return Err(crate::tr!("윈도우를 앞으로 가져오지 못했어요", "Couldn't bring the window to the front", "无法将窗口置于前台"));
         }
     }
     Ok(())
@@ -443,7 +443,7 @@ pub fn toggle_topmost(hwnd: Hwnd) -> Res<bool> {
     unsafe {
         let on = is_topmost(hwnd);
         SetWindowPos(h(hwnd), Some(if on { HWND_NOTOPMOST } else { HWND_TOPMOST }), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE)
-            .map_err(|e| crate::tr!("항상 위로 바꾸지 못했어요: {e}", "Couldn't change always-on-top: {e}"))?;
+            .map_err(|e| crate::tr!("항상 위로 바꾸지 못했어요: {e}", "Couldn't change always-on-top: {e}", "无法更改置顶状态：{e}"))?;
         Ok(!on)
     }
 }
@@ -575,7 +575,7 @@ fn not_a_window(w: HWND) -> bool {
 fn work_area_of(w: HWND) -> Res<RECT> {
     let mut mi = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
     if !unsafe { GetMonitorInfoW(MonitorFromWindow(w, MONITOR_DEFAULTTONEAREST), &mut mi) }.as_bool() {
-        return Err(crate::tr!("모니터 정보를 읽지 못했어요", "Couldn't read the monitor layout"));
+        return Err(crate::tr!("모니터 정보를 읽지 못했어요", "Couldn't read the monitor layout", "无法读取显示器布局"));
     }
     Ok(mi.rcWork)
 }
@@ -617,7 +617,7 @@ pub fn window_cmd(cmd: &str) -> Res<()> {
     }
     let w = unsafe { GetForegroundWindow() };
     if not_a_window(w) {
-        return Err(crate::tr!("앞에 있는 윈도우가 없어요", "No window is in front"));
+        return Err(crate::tr!("앞에 있는 윈도우가 없어요", "No window is in front", "没有前台窗口"));
     }
     place(w.0 as Hwnd, cmd)
 }
@@ -653,7 +653,7 @@ pub fn place(hwnd: Hwnd, cmd: &str) -> Res<()> {
         if cmd == "next-monitor" {
             let list = monitors();
             if list.len() < 2 {
-                return Err(crate::tr!("모니터가 하나뿐이에요", "There is only one monitor"));
+                return Err(crate::tr!("모니터가 하나뿐이에요", "There is only one monitor", "只有一个显示器"));
             }
             let i = list.iter().position(|m| m.work == area).unwrap_or(0);
             return move_between(w, area, list[(i + 1) % list.len()].work);
@@ -686,7 +686,7 @@ fn gather_windows() -> Res<()> {
     let _dpi = PhysicalPixels::new();
     let list = monitors();
     let Some(main) = list.iter().find(|m| m.primary).or(list.first()) else {
-        return Err(crate::tr!("모니터 정보를 읽지 못했어요", "Couldn't read the monitor layout"));
+        return Err(crate::tr!("모니터 정보를 읽지 못했어요", "Couldn't read the monitor layout", "无法读取显示器布局"));
     };
     for hwnd in alt_tab_windows() {
         let w = h(hwnd);
@@ -824,7 +824,7 @@ pub fn apply_layout(saved: &[serde_json::Value]) -> Res<(usize, usize)> {
         placed += 1;
     }
     if placed == 0 && !saved.is_empty() {
-        return Err(crate::tr!("저장한 배치의 프로그램이 하나도 열려 있지 않아요", "None of the layout's programs are open"));
+        return Err(crate::tr!("저장한 배치의 프로그램이 하나도 열려 있지 않아요", "None of the layout's programs are open", "该布局中的程序一个都没打开"));
     }
     Ok((placed, missing))
 }

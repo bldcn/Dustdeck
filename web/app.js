@@ -3385,12 +3385,13 @@
   // has not been touched for deck.idle minutes (10 if not set, 0 = never), or for 3 minutes in
   // the night hours (deck.night), dimmer then, and when the PC has been off for half a minute.
   // The first touch only wakes it.
-  var DAYS = { ko: ['일', '월', '화', '수', '목', '금', '토'], en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] };
+  var DAYS = { ko: ['일', '월', '화', '수', '목', '금', '토'], en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], zh: ['日', '一', '二', '三', '四', '五', '六'] };
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var driftAt = 0;
 
   function dateLine(d) {
     if (LANG === 'en') return DAYS.en[d.getDay()] + ', ' + MONTHS[d.getMonth()] + ' ' + d.getDate();
+    if (LANG === 'zh') return (d.getMonth() + 1) + '月' + d.getDate() + '日 星期' + DAYS.zh[d.getDay()];
     return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + DAYS.ko[d.getDay()] + '요일';
   }
 

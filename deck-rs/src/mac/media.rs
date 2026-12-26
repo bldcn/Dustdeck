@@ -180,13 +180,13 @@ impl Media {
         let app = match util::s(&snap, "app") {
             "" => match self.pick()? {
                 Some(t) => t.app,
-                None => return Err(crate::tr!("재생 중인 음악 앱이 없어요", "No media app is playing")),
+                None => return Err(crate::tr!("재생 중인 음악 앱이 없어요", "No media app is playing", "没有正在播放的媒体应用")),
             },
             "Spotify" => "Spotify",
             _ => "Music",
         };
         if !running(app) {
-            return Err(crate::tr!("재생 중인 음악 앱이 없어요", "No media app is playing"));
+            return Err(crate::tr!("재생 중인 음악 앱이 없어요", "No media app is playing", "没有正在播放的媒体应用"));
         }
         let say = |what: &str| osa(&format!("tell application \"{}\" to {what}", osa_quote(app))).map(|_| ());
         match cmd {
@@ -195,7 +195,7 @@ impl Media {
             "prev" => say("previous track")?,
             "seek" | "back10" | "fwd10" => {
                 let target = if cmd == "seek" {
-                    util::num(value).ok_or_else(|| crate::tr!("value가 없어요", "value is missing"))?
+                    util::num(value).ok_or_else(|| crate::tr!("value가 없어요", "value is missing", "缺少 value"))?
                 } else {
                     // read it fresh: the last snapshot may be a second old
                     let now = read(match app { "Spotify" => "Spotify", _ => "Music" })?.map(|t| t.position).unwrap_or(0.0);
@@ -203,7 +203,7 @@ impl Media {
                 };
                 say(&format!("set player position to {}", target.max(0.0)))?
             }
-            "shuffle" | "repeat" | "stop" => return Err(crate::tr!("macOS에서는 쓸 수 없는 기능이에요", "Not available on macOS")),
+            "shuffle" | "repeat" | "stop" => return Err(crate::tr!("macOS에서는 쓸 수 없는 기능이에요", "Not available on macOS", "macOS 上不支持")),
             other => return Err(format!("unknown media cmd: {other}")),
         }
         thread::sleep(Duration::from_millis(300));
@@ -236,9 +236,9 @@ pub fn tablet_snapshot() -> Value {
 }
 
 pub fn video_ontop() -> Res<bool> {
-    Err(crate::tr!("macOS에서는 쓸 수 없는 기능이에요", "Not available on macOS"))
+    Err(crate::tr!("macOS에서는 쓸 수 없는 기능이에요", "Not available on macOS", "macOS 上不支持"))
 }
 
 pub fn browser_key(_cmd: &str) -> Res<()> {
-    Err(crate::tr!("macOS에서는 쓸 수 없는 기능이에요", "Not available on macOS"))
+    Err(crate::tr!("macOS에서는 쓸 수 없는 기능이에요", "Not available on macOS", "macOS 上不支持"))
 }

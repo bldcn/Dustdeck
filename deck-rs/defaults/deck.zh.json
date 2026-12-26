@@ -1,0 +1,312 @@
+{
+ "title": "Dustdeck",
+ "lang": "zh",
+ "port": 8090,
+ "pages": [
+  {
+   "name": "控制",
+   "icon": "grid",
+   "sections": [
+    {
+     "name": "窗口",
+     "icon": "window",
+     "columns": 4,
+     "rows": 3,
+     "buttons": [
+      {
+       "label": "截图",
+       "icon": "screenshot",
+       "action": {
+        "type": "hotkey",
+        "keys": "win+shift+s"
+       }
+      },
+      {
+       "label": "桌面",
+       "icon": "monitor",
+       "action": {
+        "type": "hotkey",
+        "keys": "win+d"
+       }
+      },
+      {
+       "label": "任务视图",
+       "icon": "grid",
+       "action": {
+        "type": "hotkey",
+        "keys": "win+tab"
+       }
+      },
+      {
+       "label": "剪贴板",
+       "icon": "clipboard",
+       "action": {
+        "type": "hotkey",
+        "keys": "win+v"
+       }
+      },
+      {
+       "label": "窗口靠左",
+       "icon": "left",
+       "action": {
+        "type": "window",
+        "cmd": "left"
+       }
+      },
+      {
+       "label": "窗口靠右",
+       "icon": "right",
+       "action": {
+        "type": "window",
+        "cmd": "right"
+       }
+      },
+      {
+       "label": "最大化",
+       "icon": "up",
+       "action": {
+        "type": "window",
+        "cmd": "maximize"
+       }
+      },
+      {
+       "label": "最小化",
+       "icon": "down",
+       "action": {
+        "type": "window",
+        "cmd": "minimize"
+       }
+      },
+      {
+       "label": "任务管理器",
+       "icon": "chart",
+       "action": {
+        "type": "hotkey",
+        "keys": "ctrl+shift+esc"
+       }
+      },
+      null,
+      null,
+      {
+       "label": "锁定电脑",
+       "icon": "lock",
+       "action": {
+        "type": "run",
+        "path": "rundll32.exe",
+        "args": [
+         "user32.dll,LockWorkStation"
+        ]
+       },
+       "color": "#3a2a2a",
+       "confirm": true
+      }
+     ]
+    },
+    {
+     "name": "应用",
+     "icon": "folder",
+     "columns": 4,
+     "rows": 3,
+     "buttons": [
+      {
+       "label": "资源管理器",
+       "icon": "folder",
+       "action": {
+        "type": "hotkey",
+        "keys": "win+e"
+       }
+      },
+      {
+       "label": "下载",
+       "icon": "download",
+       "action": {
+        "type": "open",
+        "target": "%USERPROFILE%\\Downloads"
+       }
+      },
+      {
+       "label": "文档",
+       "icon": "file",
+       "action": {
+        "type": "open",
+        "target": "%USERPROFILE%\\Documents"
+       }
+      },
+      {
+       "label": "浏览器",
+       "icon": "globe",
+       "action": {
+        "type": "open",
+        "target": "https://www.google.com"
+       }
+      },
+      {
+       "label": "计算器",
+       "icon": "calc",
+       "action": {
+        "type": "run",
+        "path": "calc.exe",
+        "args": []
+       }
+      },
+      {
+       "label": "记事本",
+       "icon": "note",
+       "action": {
+        "type": "run",
+        "path": "notepad.exe",
+        "args": []
+       }
+      },
+      {
+       "label": "设置",
+       "icon": "gear",
+       "action": {
+        "type": "open",
+        "target": "ms-settings:"
+       }
+      }
+     ]
+    },
+    {
+     "name": "媒体",
+     "icon": "music",
+     "columns": 4,
+     "rows": 3,
+     "buttons": [
+      {
+       "label": "播放 / 暂停",
+       "icon": "play",
+       "action": {
+        "type": "media",
+        "cmd": "playpause"
+       }
+      },
+      {
+       "label": "上一首",
+       "icon": "prev",
+       "action": {
+        "type": "media",
+        "cmd": "prev"
+       }
+      },
+      {
+       "label": "下一首",
+       "icon": "next",
+       "action": {
+        "type": "media",
+        "cmd": "next"
+       }
+      },
+      {
+       "label": "声音",
+       "icon": "soundset",
+       "action": {
+        "type": "sound",
+        "cmd": "panel"
+       }
+      },
+      {
+       "label": "静音",
+       "icon": "mute",
+       "action": {
+        "type": "sound",
+        "cmd": "mute"
+       }
+      },
+      {
+       "label": "切换输出",
+       "icon": "speaker",
+       "action": {
+        "type": "sound",
+        "cmd": "cycle"
+       }
+      }
+     ]
+    },
+    {
+     "name": "OBS",
+     "icon": "record",
+     "columns": 4,
+     "rows": 3,
+     "buttons": [
+      {
+       "label": "录制",
+       "icon": "record",
+       "action": {
+        "type": "obs",
+        "cmd": "record"
+       }
+      },
+      {
+       "label": "暂停",
+       "icon": "pause",
+       "action": {
+        "type": "obs",
+        "cmd": "record_pause"
+       }
+      },
+      {
+       "label": "推流",
+       "icon": "broadcast",
+       "action": {
+        "type": "obs",
+        "cmd": "stream"
+       },
+       "confirm": true
+      },
+      {
+       "label": "虚拟摄像头",
+       "icon": "video",
+       "action": {
+        "type": "obs",
+        "cmd": "virtualcam"
+       }
+      },
+      {
+       "label": "保存回放",
+       "icon": "save",
+       "action": {
+        "type": "obs",
+        "cmd": "replay_save"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "正在播放",
+   "type": "player",
+   "group": "媒体"
+  },
+  {
+   "name": "声音",
+   "type": "sound",
+   "group": "媒体"
+  },
+  {
+   "name": "通知",
+   "type": "notify"
+  },
+  {
+   "name": "书签",
+   "type": "bookmarks"
+  },
+  {
+   "name": "电脑状态",
+   "type": "status",
+   "group": "电脑状态"
+  },
+  {
+   "name": "显示器",
+   "type": "monitors",
+   "group": "电脑状态"
+  },
+  {
+   "name": "截图",
+   "type": "capture"
+  }
+ ],
+ "lights": {}
+}

@@ -16,6 +16,7 @@ pub struct Theme {
     pub key: &'static str,
     pub ko: &'static str,
     pub en: &'static str,
+    pub zh: &'static str,
     dark: (f64, f64),
     light: (f64, f64),
     black: f64,
@@ -24,14 +25,14 @@ pub struct Theme {
 }
 
 pub const THEMES: &[Theme] = &[
-    Theme { key: "nord", ko: "Nord", en: "Nord", dark: (220.0, 0.16), light: (219.0, 0.28), black: 0.21, white: 0.89, acc: (193.0, 0.43, 0.67) },
-    Theme { key: "gruvbox", ko: "Gruvbox", en: "Gruvbox", dark: (20.0, 0.05), light: (43.0, 0.55), black: 0.145, white: 0.80, acc: (39.0, 0.73, 0.52) },
-    Theme { key: "everforest", ko: "Everforest", en: "Everforest", dark: (206.0, 0.13), light: (41.0, 0.32), black: 0.19, white: 0.75, acc: (83.0, 0.33, 0.63) },
-    Theme { key: "mocha", ko: "Catppuccin Mocha", en: "Catppuccin Mocha", dark: (240.0, 0.21), light: (226.0, 0.64), black: 0.15, white: 0.88, acc: (267.0, 0.84, 0.81) },
-    Theme { key: "tokyo", ko: "Tokyo Night", en: "Tokyo Night", dark: (235.0, 0.19), light: (229.0, 0.73), black: 0.13, white: 0.86, acc: (221.0, 0.89, 0.72) },
-    Theme { key: "solarized", ko: "Solarized Light", en: "Solarized Light", dark: (44.0, 0.65), light: (196.0, 0.13), black: 0.94, white: 0.32, acc: (205.0, 0.69, 0.49) },
-    Theme { key: "latte", ko: "Catppuccin Latte", en: "Catppuccin Latte", dark: (220.0, 0.23), light: (234.0, 0.16), black: 0.95, white: 0.30, acc: (266.0, 0.85, 0.58) },
-    Theme { key: "paper", ko: "종이 라이트", en: "Paper light", dark: (38.0, 0.30), light: (38.0, 0.30), black: 0.92, white: 0.15, acc: (19.0, 0.48, 0.46) },
+    Theme { key: "nord", ko: "Nord", en: "Nord", zh: "Nord", dark: (220.0, 0.16), light: (219.0, 0.28), black: 0.21, white: 0.89, acc: (193.0, 0.43, 0.67) },
+    Theme { key: "gruvbox", ko: "Gruvbox", en: "Gruvbox", zh: "Gruvbox", dark: (20.0, 0.05), light: (43.0, 0.55), black: 0.145, white: 0.80, acc: (39.0, 0.73, 0.52) },
+    Theme { key: "everforest", ko: "Everforest", en: "Everforest", zh: "Everforest", dark: (206.0, 0.13), light: (41.0, 0.32), black: 0.19, white: 0.75, acc: (83.0, 0.33, 0.63) },
+    Theme { key: "mocha", ko: "Catppuccin Mocha", en: "Catppuccin Mocha", zh: "Catppuccin Mocha", dark: (240.0, 0.21), light: (226.0, 0.64), black: 0.15, white: 0.88, acc: (267.0, 0.84, 0.81) },
+    Theme { key: "tokyo", ko: "Tokyo Night", en: "Tokyo Night", zh: "Tokyo Night", dark: (235.0, 0.19), light: (229.0, 0.73), black: 0.13, white: 0.86, acc: (221.0, 0.89, 0.72) },
+    Theme { key: "solarized", ko: "Solarized Light", en: "Solarized Light", zh: "Solarized Light", dark: (44.0, 0.65), light: (196.0, 0.13), black: 0.94, white: 0.32, acc: (205.0, 0.69, 0.49) },
+    Theme { key: "latte", ko: "Catppuccin Latte", en: "Catppuccin Latte", zh: "Catppuccin Latte", dark: (220.0, 0.23), light: (234.0, 0.16), black: 0.95, white: 0.30, acc: (266.0, 0.85, 0.58) },
+    Theme { key: "paper", ko: "종이 라이트", en: "Paper light", zh: "纸面浅色", dark: (38.0, 0.30), light: (38.0, 0.30), black: 0.92, white: 0.15, acc: (19.0, 0.48, 0.46) },
 ];
 
 // themes that were renamed: the open palette each one followed
@@ -60,9 +61,9 @@ pub fn key() -> String {
 
 /// For the editor: the themes to pick from, with what it needs to recolor its own preview.
 pub fn list_json() -> Value {
-    let ko = crate::i18n::code() == "ko";
+    let lang = crate::i18n::code();
     Value::Array(THEMES.iter().map(|t| json!({
-        "key": t.key, "name": if ko { t.ko } else { t.en },
+        "key": t.key, "name": match lang { "ko" => t.ko, "zh" => t.zh, _ => t.en },
         "dark": [t.dark.0, t.dark.1], "light": [t.light.0, t.light.1], "black": t.black, "white": t.white, "acc": [t.acc.0, t.acc.1, t.acc.2],
     })).collect())
 }
@@ -72,7 +73,7 @@ pub fn demo_json() -> Value {
     json!({
         "version": env!("CARGO_PKG_VERSION"),
         "themes": THEMES.iter().map(|t| json!({
-            "key": t.key, "ko": t.ko, "en": t.en,
+            "key": t.key, "ko": t.ko, "en": t.en, "zh": t.zh,
             "dark": [t.dark.0, t.dark.1], "light": [t.light.0, t.light.1], "black": t.black, "white": t.white, "acc": [t.acc.0, t.acc.1, t.acc.2],
         })).collect::<Vec<_>>(),
     })

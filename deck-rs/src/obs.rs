@@ -36,7 +36,7 @@ static OBS: Mutex<Obs> = Mutex::new(Obs { conn: None, failed_at: None, snap: (No
 fn not_running() -> String {
     crate::tr!(
         "OBS에 연결할 수 없어요. OBS를 켜고 도구 > WebSocket 서버 설정에서 서버를 켜 주세요",
-        "Can't reach OBS. Start OBS and turn on Tools > WebSocket Server Settings > Enable"
+        "Can't reach OBS. Start OBS and turn on Tools > WebSocket Server Settings > Enable", "无法连接 OBS。请启动 OBS，并在“工具 > WebSocket 服务器设置”中启用服务器"
     )
 }
 
@@ -79,7 +79,7 @@ fn read_json(ws: &mut WebSocket<TcpStream>) -> Res<Value> {
                 if f.as_ref().is_some_and(|f| u16::from(f.code) == 4009) {
                     return Err(crate::tr!(
                         "OBS 비밀번호가 틀렸어요. deck.json의 obs.password를 확인해 주세요",
-                        "Wrong OBS password. Check obs.password in deck.json"
+                        "Wrong OBS password. Check obs.password in deck.json", "OBS 密码错误。请检查 deck.json 中的 obs.password"
                     ));
                 }
                 return Err(not_running());
@@ -104,7 +104,7 @@ fn connect(cfg: &Value) -> Res<Conn> {
         if password.is_empty() {
             return Err(crate::tr!(
                 "OBS에 비밀번호가 걸려 있어요. deck.json에 \"obs\": {{\"password\": \"...\"}}를 넣어 주세요",
-                "OBS asks for a password. Add \"obs\": {{\"password\": \"...\"}} to deck.json"
+                "OBS asks for a password. Add \"obs\": {{\"password\": \"...\"}} to deck.json", "OBS 需要密码。请在 deck.json 中添加 \"obs\": {{\"password\": \"...\"}}"
             ));
         }
         let secret = sha_b64(&format!("{password}{}", util::s(auth, "salt")));
@@ -137,10 +137,10 @@ impl Conn {
             let code = st.get("code").and_then(Value::as_u64).unwrap_or(0);
             let comment = util::s(&st, "comment").to_string();
             return Err(match code {
-                600 => crate::tr!("OBS에 그런 이름이 없어요: {comment}", "OBS has nothing by that name: {comment}"),
-                501 => crate::tr!("OBS 출력이 이미 켜져 있어요", "That OBS output is already running"),
-                502 => crate::tr!("OBS 출력이 켜져 있지 않아요", "That OBS output isn't running"),
-                _ => crate::tr!("OBS가 거절했어요: {comment} ({code})", "OBS refused: {comment} ({code})"),
+                600 => crate::tr!("OBS에 그런 이름이 없어요: {comment}", "OBS has nothing by that name: {comment}", "OBS 中找不到该名称：{comment}"),
+                501 => crate::tr!("OBS 출력이 이미 켜져 있어요", "That OBS output is already running", "该 OBS 输出已在运行"),
+                502 => crate::tr!("OBS 출력이 켜져 있지 않아요", "That OBS output isn't running", "该 OBS 输出未运行"),
+                _ => crate::tr!("OBS가 거절했어요: {comment} ({code})", "OBS refused: {comment} ({code})", "OBS 拒绝了请求：{comment} ({code})"),
             });
         }
     }
@@ -221,7 +221,7 @@ pub fn run(action: &Value, cfg: &Value) -> Res<()> {
                 c.call("SetSceneItemEnabled", json!({"sceneName": scene, "sceneItemId": id, "sceneItemEnabled": !on}))?;
                 Ok(("source", format!("{}/{}", util::s(action, "scene"), util::s(action, "source")), json!(!on)))
             }
-            other => Err(crate::tr!("알 수 없는 OBS 명령: {other}", "Unknown OBS command: {other}")),
+            other => Err(crate::tr!("알 수 없는 OBS 명령: {other}", "Unknown OBS command: {other}", "未知的 OBS 命令：{other}")),
         }
     });
     let (field, key, value) = r?;

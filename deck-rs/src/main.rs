@@ -72,7 +72,7 @@ fn main() {
         let extra: serde_json::Value = args.get(i + 2).and_then(|p| std::fs::read_to_string(p).ok())
             .and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(serde_json::Value::Null);
         let mut data = theme::demo_json();
-        for (lang, text) in [("en", include_str!("../defaults/deck.en.json")), ("ko", include_str!("../defaults/deck.ko.json"))] {
+        for (lang, text) in [("en", include_str!("../defaults/deck.en.json")), ("ko", include_str!("../defaults/deck.ko.json")), ("zh", include_str!("../defaults/deck.zh.json"))] {
             let mut deck: serde_json::Value = serde_json::from_str(text).unwrap_or_default();
             if let (Some(pages), Some(more)) = (deck["pages"].as_array_mut(), extra[lang].as_array()) {
                 pages.extend(more.iter().cloned());
@@ -87,7 +87,11 @@ fn main() {
     let deck = util::path("deck.json");
     let first_run = !deck.exists();
     if first_run {
-        let text = if i18n::en() { include_str!("../defaults/deck.en.json") } else { include_str!("../defaults/deck.ko.json") };
+        let text = match i18n::code() {
+            "zh" => include_str!("../defaults/deck.zh.json"),
+            "en" => include_str!("../defaults/deck.en.json"),
+            _ => include_str!("../defaults/deck.ko.json"),
+        };
         match std::fs::write(&deck, text) {
             Ok(()) => log!("first run: wrote a starter deck.json"),
             Err(e) => log!("cannot write deck.json: {e}"),

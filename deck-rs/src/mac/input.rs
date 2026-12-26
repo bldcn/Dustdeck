@@ -47,7 +47,7 @@ pub fn osa_timeout(script: &str, secs: u64) -> Res<String> {
             unsafe { libc::kill(pid as i32, libc::SIGKILL) };
             return Err(crate::tr!(
                 "맥이 응답하지 않아요 (권한 창이 떠 있는지 확인해 보세요)",
-                "The Mac didn't answer (check whether a permission dialog is waiting)"
+                "The Mac didn't answer (check whether a permission dialog is waiting)", "Mac 没有响应（请检查是否有权限对话框在等待处理）"
             ));
         }
     };
@@ -58,13 +58,13 @@ pub fn osa_timeout(script: &str, secs: u64) -> Res<String> {
     if err.contains("-1743") || err.contains("not authorized") {
         return Err(crate::tr!(
             "자동화 권한이 필요해요: 시스템 설정 > 개인정보 보호 및 보안 > 자동화에서 Dustdeck를 켜 주세요",
-            "Automation permission needed: turn Dustdeck on in System Settings > Privacy & Security > Automation"
+            "Automation permission needed: turn Dustdeck on in System Settings > Privacy & Security > Automation", "需要自动化权限：请在“系统设置 > 隐私与安全性 > 自动化”中开启 Dustdeck"
         ));
     }
     if err.contains("-25211") || err.contains("assistive") {
         return Err(crate::tr!(
             "손쉬운 사용 권한이 필요해요: 시스템 설정 > 개인정보 보호 및 보안 > 손쉬운 사용에서 Dustdeck를 켜 주세요",
-            "Accessibility permission needed: turn Dustdeck on in System Settings > Privacy & Security > Accessibility"
+            "Accessibility permission needed: turn Dustdeck on in System Settings > Privacy & Security > Accessibility", "需要辅助功能权限：请在“系统设置 > 隐私与安全性 > 辅助功能”中开启 Dustdeck"
         ));
     }
     Err(err)
@@ -100,12 +100,12 @@ fn ensure_trusted() -> Res<()> {
     }
     Err(crate::tr!(
         "손쉬운 사용 권한이 필요해요: 시스템 설정 > 개인정보 보호 및 보안 > 손쉬운 사용에서 Dustdeck를 켠 뒤 다시 실행해 주세요",
-        "Accessibility permission needed: turn Dustdeck on in System Settings > Privacy & Security > Accessibility, then start it again"
+        "Accessibility permission needed: turn Dustdeck on in System Settings > Privacy & Security > Accessibility, then start it again", "需要辅助功能权限：请在“系统设置 > 隐私与安全性 > 辅助功能”中开启 Dustdeck，然后重新启动"
     ))
 }
 
 fn source() -> Res<CGEventSource> {
-    CGEventSource::new(CGEventSourceStateID::HIDSystemState).map_err(|_| crate::tr!("입력 이벤트를 만들지 못했어요", "Couldn't create an input event"))
+    CGEventSource::new(CGEventSourceStateID::HIDSystemState).map_err(|_| crate::tr!("입력 이벤트를 만들지 못했어요", "Couldn't create an input event", "无法创建输入事件"))
 }
 
 // ---------------------------------------------------------------- keys
@@ -179,7 +179,7 @@ fn modifier(name: &str) -> Option<CGEventFlags> {
 }
 
 fn post_key(code: u16, down: bool, flags: CGEventFlags) -> Res<()> {
-    let ev = CGEvent::new_keyboard_event(source()?, code, down).map_err(|_| crate::tr!("키 이벤트를 만들지 못했어요", "Couldn't create a key event"))?;
+    let ev = CGEvent::new_keyboard_event(source()?, code, down).map_err(|_| crate::tr!("키 이벤트를 만들지 못했어요", "Couldn't create a key event", "无法创建按键事件"))?;
     ev.set_flags(flags);
     ev.post(CGEventTapLocation::HID);
     Ok(())
@@ -217,7 +217,7 @@ pub fn send_hotkey(combo: &str, repeat: u32) -> Res<()> {
         }
     }
     if codes.is_empty() {
-        return Err(crate::tr!("누를 키가 없어요", "No key to press"));
+        return Err(crate::tr!("누를 키가 없어요", "No key to press", "没有要按下的按键"));
     }
     ensure_trusted()?;
     for i in 0..repeat.max(1) {
@@ -246,7 +246,7 @@ pub fn type_text(text: &str) -> Res<()> {
             return Ok(());
         }
         for down in [true, false] {
-            let ev = CGEvent::new_keyboard_event(source()?, 0, down).map_err(|_| crate::tr!("키 이벤트를 만들지 못했어요", "Couldn't create a key event"))?;
+            let ev = CGEvent::new_keyboard_event(source()?, 0, down).map_err(|_| crate::tr!("키 이벤트를 만들지 못했어요", "Couldn't create a key event", "无法创建按键事件"))?;
             ev.set_string(chunk);
             ev.post(CGEventTapLocation::HID);
         }
@@ -285,7 +285,7 @@ struct Mouse {
 static MOUSE: Mutex<Mouse> = Mutex::new(Mouse { left: false, right: false, middle: false, last: None });
 
 fn pointer() -> Res<CGPoint> {
-    CGEvent::new(source()?).map(|e| e.location()).map_err(|_| crate::tr!("마우스 위치를 읽지 못했어요", "Couldn't read the pointer position"))
+    CGEvent::new(source()?).map(|e| e.location()).map_err(|_| crate::tr!("마우스 위치를 읽지 못했어요", "Couldn't read the pointer position", "无法读取指针位置"))
 }
 
 /// The rectangle all screens cover together, to keep the pointer on them.
@@ -322,7 +322,7 @@ pub fn mouse_move(dx: i32, dy: i32) -> Res<()> {
             (CGEventType::MouseMoved, CGMouseButton::Left)
         }
     };
-    let ev = CGEvent::new_mouse_event(source()?, kind, at, button).map_err(|_| crate::tr!("마우스 이벤트를 만들지 못했어요", "Couldn't create a mouse event"))?;
+    let ev = CGEvent::new_mouse_event(source()?, kind, at, button).map_err(|_| crate::tr!("마우스 이벤트를 만들지 못했어요", "Couldn't create a mouse event", "无法创建鼠标事件"))?;
     ev.set_integer_value_field(EventField::MOUSE_EVENT_DELTA_X, dx as i64);
     ev.set_integer_value_field(EventField::MOUSE_EVENT_DELTA_Y, dy as i64);
     ev.post(CGEventTapLocation::HID);
@@ -338,7 +338,7 @@ pub fn mouse_wheel(dx: i32, dy: i32) -> Res<()> {
     // a notch is about 48 pixels; pixel units scroll smoothly like a trackpad
     let px = |v: i32| -((v as f64) * 0.4).round() as i32;
     let ev = CGEvent::new_scroll_event(source()?, ScrollEventUnit::PIXEL, 2, px(dy), -px(dx), 0)
-        .map_err(|_| crate::tr!("스크롤 이벤트를 만들지 못했어요", "Couldn't create a scroll event"))?;
+        .map_err(|_| crate::tr!("스크롤 이벤트를 만들지 못했어요", "Couldn't create a scroll event", "无法创建滚动事件"))?;
     ev.post(CGEventTapLocation::HID);
     Ok(())
 }
@@ -366,7 +366,7 @@ pub fn mouse_button(button: &str, down: bool, up: bool) -> Res<()> {
         if (is_down && !down) || (!is_down && !up) {
             continue;
         }
-        let ev = CGEvent::new_mouse_event(source()?, kind, at, b).map_err(|_| crate::tr!("마우스 이벤트를 만들지 못했어요", "Couldn't create a mouse event"))?;
+        let ev = CGEvent::new_mouse_event(source()?, kind, at, b).map_err(|_| crate::tr!("마우스 이벤트를 만들지 못했어요", "Couldn't create a mouse event", "无法创建鼠标事件"))?;
         ev.set_integer_value_field(EventField::MOUSE_EVENT_CLICK_STATE, clicks);
         ev.post(CGEventTapLocation::HID);
         match name {
@@ -536,7 +536,7 @@ pub fn focus_window(hwnd: Hwnd) -> Res<()> {
         front_pid(hwnd)
     );
     forget();
-    osa(&s).map_err(|e| if e.is_empty() { crate::tr!("윈도우를 앞으로 가져오지 못했어요", "Couldn't bring the window to the front") } else { e })?;
+    osa(&s).map_err(|e| if e.is_empty() { crate::tr!("윈도우를 앞으로 가져오지 못했어요", "Couldn't bring the window to the front", "无法将窗口置于最前面") } else { e })?;
     forget();
     sleep(Duration::from_millis(120));
     Ok(())
@@ -548,7 +548,7 @@ pub fn is_topmost(_hwnd: Hwnd) -> bool {
 }
 
 pub fn toggle_topmost(_hwnd: Hwnd) -> Res<bool> {
-    Err(crate::tr!("macOS에서는 항상 위로를 쓸 수 없어요", "Always on top is not available on macOS"))
+    Err(crate::tr!("macOS에서는 항상 위로를 쓸 수 없어요", "Always on top is not available on macOS", "macOS 上不支持“始终置顶”"))
 }
 
 pub fn is_fullscreen(hwnd: Hwnd) -> bool {
@@ -583,7 +583,7 @@ pub fn window_cmd(cmd: &str) -> Res<()> {
              end tell",
             if cmd == "left" { "0" } else { "(w div 2)" }
         ),
-        "topmost" => return Err(crate::tr!("macOS에서는 항상 위로를 쓸 수 없어요", "Always on top is not available on macOS")),
+        "topmost" => return Err(crate::tr!("macOS에서는 항상 위로를 쓸 수 없어요", "Always on top is not available on macOS", "macOS 上不支持“始终置顶”")),
         _ => return Err(format!("unknown window cmd: {cmd}")),
     };
     osa(&script).map(|_| ())?;
@@ -598,7 +598,7 @@ pub fn place(hwnd: Hwnd, cmd: &str) -> Res<()> {
             minimize_window(hwnd);
             Ok(())
         }
-        _ => Err(crate::tr!("macOS에서는 아직 쓸 수 없어요", "Not available on macOS yet")),
+        _ => Err(crate::tr!("macOS에서는 아직 쓸 수 없어요", "Not available on macOS yet", "macOS 上暂不支持")),
     }
 }
 
@@ -613,5 +613,5 @@ pub fn capture_layout() -> Vec<serde_json::Value> {
 }
 
 pub fn apply_layout(_saved: &[serde_json::Value]) -> Res<(usize, usize)> {
-    Err(crate::tr!("macOS에서는 아직 쓸 수 없어요", "Not available on macOS yet"))
+    Err(crate::tr!("macOS에서는 아직 쓸 수 없어요", "Not available on macOS yet", "macOS 上暂不支持"))
 }

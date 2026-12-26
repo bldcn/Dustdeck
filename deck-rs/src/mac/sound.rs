@@ -9,7 +9,7 @@ use serde_json::{json, Value};
 const MASTER: &str = "__master";
 
 fn unavailable() -> String {
-    crate::tr!("macOS에서는 쓸 수 없는 기능이에요", "Not available on macOS")
+    crate::tr!("macOS에서는 쓸 수 없는 기능이에요", "Not available on macOS", "macOS 上不支持")
 }
 
 /// (volume 0-100, muted) of the system output.
@@ -17,7 +17,7 @@ fn read() -> Res<(i64, bool)> {
     let text = osa("get volume settings")?;
     // "output volume:50, input volume:50, alert volume:100, output muted:false"
     let field = |name: &str| text.split(',').find_map(|p| p.trim().strip_prefix(name)).map(|v| v.trim().to_string());
-    let volume = field("output volume:").and_then(|v| v.parse::<i64>().ok()).ok_or_else(|| crate::tr!("이 출력 장치는 볼륨을 바꿀 수 없어요", "This output device has no volume control"))?;
+    let volume = field("output volume:").and_then(|v| v.parse::<i64>().ok()).ok_or_else(|| crate::tr!("이 출력 장치는 볼륨을 바꿀 수 없어요", "This output device has no volume control", "此输出设备无法调节音量"))?;
     let muted = field("output muted:").is_some_and(|m| m == "true");
     Ok((volume, muted))
 }
@@ -26,7 +26,7 @@ pub fn state() -> Value {
     match read() {
         Ok((volume, muted)) => json!({
             "ok": true,
-            "master": {"key": MASTER, "name": crate::tr!("PC 전체", "Mac"), "volume": volume, "muted": muted, "active": false},
+            "master": {"key": MASTER, "name": crate::tr!("PC 전체", "Mac", "Mac"), "volume": volume, "muted": muted, "active": false},
             "mic": null, "devices": [], "apps": [],
         }),
         Err(e) => json!({"ok": false, "error": e, "devices": [], "apps": []}),
@@ -55,7 +55,7 @@ pub fn run(action: &Value) -> Res<()> {
 }
 
 pub fn command(req: &Value) -> Res<Value> {
-    let value = || util::num(req.get("value")).ok_or_else(|| crate::tr!("value가 없어요", "value is missing"));
+    let value = || util::num(req.get("value")).ok_or_else(|| crate::tr!("value가 없어요", "value is missing", "缺少 value"));
     let master = util::s(req, "app") == MASTER;
     match util::s(req, "cmd") {
         "volume" if master => set_master(Some(value()?), None)?,

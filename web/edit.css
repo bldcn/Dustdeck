@@ -425,7 +425,7 @@ label.check input[type=checkbox]:focus-visible { outline: 2px solid var(--accent
 .clock-pv { position: relative; width: 320px; height: 240px; margin: 10px 0 4px; background: #000; border-radius: 12px;
   border: 6px solid #2a2a2a; overflow: hidden; text-align: center; }
 .clock-pv .cp-box { position: absolute; left: 0; right: 0; top: 50%; height: 0; }
-.clock-pv .cp-time { position: absolute; left: 0; right: 0; font-family: -apple-system, "Segoe UI", "Helvetica Neue", sans-serif; }
+.clock-pv .cp-time { position: absolute; left: 0; right: 0; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", "Helvetica Neue", sans-serif; }
 .clock-pv .cp-date { position: absolute; left: 0; right: 0; top: 11px; font-size: 10.6px; line-height: 13px; color: #646464; }
 .clock-show { display: block; margin: 6px 0 4px; }
 

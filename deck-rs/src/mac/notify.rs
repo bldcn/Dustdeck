@@ -10,7 +10,7 @@ pub struct Notifications;
 pub static NOTIFY: LazyLock<Notifications> = LazyLock::new(|| Notifications);
 
 fn unavailable() -> String {
-    crate::tr!("macOS에서는 알림을 가져올 수 없어요", "Not available on macOS")
+    crate::tr!("macOS에서는 알림을 가져올 수 없어요", "Not available on macOS", "macOS 上不支持")
 }
 
 impl Notifications {

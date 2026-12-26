@@ -17,7 +17,7 @@ fn pair(v: Option<&Value>) -> Option<(i32, i32)> {
 pub fn command(req: &Value, cfg: &Value) -> Res<Value> {
     let has_page = cfg.get("pages").and_then(Value::as_array).is_some_and(|p| p.iter().any(|x| util::s(x, "type") == "remote"));
     if !has_page {
-        return Err(crate::tr!("리모컨 페이지가 없어요", "There is no remote page"));
+        return Err(crate::tr!("리모컨 페이지가 없어요", "There is no remote page", "没有遥控页面"));
     }
     if let Some((dx, dy)) = pair(req.get("move")) {
         input::mouse_move(dx, dy)?;
@@ -32,7 +32,7 @@ pub fn command(req: &Value, cfg: &Value) -> Res<Value> {
         }
         let (b, times) = if b == "double" { ("left", 2) } else { (b, 1) };
         if !["left", "right", "middle"].contains(&b) {
-            return Err(crate::tr!("잘못된 버튼", "Unknown button"));
+            return Err(crate::tr!("잘못된 버튼", "Unknown button", "未知按钮"));
         }
         for _ in 0..times {
             input::mouse_button(b, down, up)?;

@@ -150,9 +150,9 @@ fn icon_data(hwnd: HWND) -> NOTIFYICONDATAW {
         hIcon: HICON(t.icon as *mut _),
         ..Default::default()
     };
-    let tip = if util::tablet_awake() { crate::tr!("Dustdeck · 아이패드 연결됨", "Dustdeck · tablet connected") } else { crate::tr!("Dustdeck · 아이패드 대기 중 (쉬는 중)", "Dustdeck · waiting for the tablet") };
+    let tip = if util::tablet_awake() { crate::tr!("Dustdeck · 아이패드 연결됨", "Dustdeck · tablet connected", "Dustdeck · 平板已连接") } else { crate::tr!("Dustdeck · 아이패드 대기 중 (쉬는 중)", "Dustdeck · waiting for the tablet", "Dustdeck · 正在等待平板") };
     let tip = match crate::pair::pending_code() {
-        Some(code) => crate::tr!("Dustdeck · 연결 번호 {code}", "Dustdeck · pairing number {code}"),
+        Some(code) => crate::tr!("Dustdeck · 연결 번호 {code}", "Dustdeck · pairing number {code}", "Dustdeck · 配对号码 {code}"),
         None => tip,
     };
     fill(&mut nid.szTip, &tip);
@@ -340,10 +340,10 @@ pub fn public_network() -> Option<String> {
 
 fn public_warning(name: &str) -> (String, String) {
     (
-        crate::tr!("네트워크가 '공용'으로 되어 있어요", "Your network is set to Public"),
+        crate::tr!("네트워크가 '공용'으로 되어 있어요", "Your network is set to Public", "你的网络设置为“公用”"),
         crate::tr!(
             "'{name}' 네트워크가 공용이라 태블릿이 PC에 연결하지 못해요. 트레이 아이콘 메뉴에서 '개인'으로 바꿔 주세요",
-            "On the Public network '{name}' Windows keeps the tablet away from this PC. Use the tray icon menu to make it Private"
+            "On the Public network '{name}' Windows keeps the tablet away from this PC. Use the tray icon menu to make it Private", "在公用网络 '{name}' 上，Windows 会阻止平板连接这台电脑。请通过托盘图标菜单将其改为“专用”"
         ),
     )
 }
@@ -353,37 +353,37 @@ fn menu(hwnd: HWND) {
     unsafe {
         let Ok(m) = CreatePopupMenu() else { return };
         if let Some(name) = public_network() {
-            let line = wide(&crate::tr!("⚠ '{name}' 네트워크가 공용이에요 — 개인으로 바꾸기", "⚠ '{name}' is a Public network — make it Private"));
+            let line = wide(&crate::tr!("⚠ '{name}' 네트워크가 공용이에요 — 개인으로 바꾸기", "⚠ '{name}' is a Public network — make it Private", "⚠ '{name}' 是公用网络 — 改为专用"));
             let _ = AppendMenuW(m, MF_STRING, ID_NETWORK, PCWSTR(line.as_ptr()));
             let _ = AppendMenuW(m, MF_SEPARATOR, 0, PCWSTR::null());
         }
         let newer = crate::update::newer();
         if crate::update::busy() {
-            let line = wide(&crate::tr!("업데이트하는 중…", "Updating…"));
+            let line = wide(&crate::tr!("업데이트하는 중…", "Updating…", "正在更新…"));
             let _ = AppendMenuW(m, MF_STRING | MF_GRAYED, ID_UPDATE, PCWSTR(line.as_ptr()));
             let _ = AppendMenuW(m, MF_SEPARATOR, 0, PCWSTR::null());
         } else if let Some((v, _)) = &newer {
-            let line = wide(&crate::tr!("새 버전 {v}로 업데이트", "Update to {v}"));
+            let line = wide(&crate::tr!("새 버전 {v}로 업데이트", "Update to {v}", "更新到 {v}"));
             let _ = AppendMenuW(m, MF_STRING, ID_UPDATE, PCWSTR(line.as_ptr()));
             let _ = AppendMenuW(m, MF_SEPARATOR, 0, PCWSTR::null());
         }
         if let Some(code) = crate::pair::pending_code() {
-            let line = wide(&crate::tr!("아이패드 연결 번호: {code}", "Tablet pairing number: {code}"));
+            let line = wide(&crate::tr!("아이패드 연결 번호: {code}", "Tablet pairing number: {code}", "平板配对号码：{code}"));
             let _ = AppendMenuW(m, MF_STRING | MF_GRAYED, ID_CODE, PCWSTR(line.as_ptr()));
             let _ = AppendMenuW(m, MF_SEPARATOR, 0, PCWSTR::null());
         }
-        let _ = AppendMenuW(m, MF_STRING, ID_EDIT, PCWSTR(wide(&crate::tr!("버튼 편집 열기", "Open button editor")).as_ptr()));
-        let _ = AppendMenuW(m, MF_STRING, ID_COPY, PCWSTR(wide(&crate::tr!("아이패드 주소 복사", "Copy tablet address")).as_ptr()));
-        let _ = AppendMenuW(m, MF_STRING, ID_LOG, PCWSTR(wide(&crate::tr!("로그 보기", "Show log")).as_ptr()));
+        let _ = AppendMenuW(m, MF_STRING, ID_EDIT, PCWSTR(wide(&crate::tr!("버튼 편집 열기", "Open button editor", "打开按钮编辑器")).as_ptr()));
+        let _ = AppendMenuW(m, MF_STRING, ID_COPY, PCWSTR(wide(&crate::tr!("아이패드 주소 복사", "Copy tablet address", "复制平板地址")).as_ptr()));
+        let _ = AppendMenuW(m, MF_STRING, ID_LOG, PCWSTR(wide(&crate::tr!("로그 보기", "Show log", "查看日志")).as_ptr()));
         let _ = AppendMenuW(m, MF_SEPARATOR, 0, PCWSTR::null());
         let check = if autostart_on() { MF_CHECKED } else { MF_UNCHECKED };
-        let _ = AppendMenuW(m, MF_STRING | check, ID_AUTOSTART, PCWSTR(wide(&crate::tr!("윈도우 시작 시 자동 실행", "Start with Windows")).as_ptr()));
+        let _ = AppendMenuW(m, MF_STRING | check, ID_AUTOSTART, PCWSTR(wide(&crate::tr!("윈도우 시작 시 자동 실행", "Start with Windows", "随 Windows 启动")).as_ptr()));
         if !util::packaged() && !crate::update::busy() && newer.is_none() {
-            let _ = AppendMenuW(m, MF_STRING, ID_CHECK, PCWSTR(wide(&crate::tr!("업데이트 확인", "Check for updates")).as_ptr()));
+            let _ = AppendMenuW(m, MF_STRING, ID_CHECK, PCWSTR(wide(&crate::tr!("업데이트 확인", "Check for updates", "检查更新")).as_ptr()));
         }
-        let _ = AppendMenuW(m, MF_STRING, ID_REVOKE, PCWSTR(wide(&crate::tr!("연결된 아이패드 모두 끊기", "Disconnect all tablets")).as_ptr()));
+        let _ = AppendMenuW(m, MF_STRING, ID_REVOKE, PCWSTR(wide(&crate::tr!("연결된 아이패드 모두 끊기", "Disconnect all tablets", "断开所有平板的连接")).as_ptr()));
         let _ = AppendMenuW(m, MF_SEPARATOR, 0, PCWSTR::null());
-        let _ = AppendMenuW(m, MF_STRING, ID_QUIT, PCWSTR(wide(&crate::tr!("종료", "Quit")).as_ptr()));
+        let _ = AppendMenuW(m, MF_STRING, ID_QUIT, PCWSTR(wide(&crate::tr!("종료", "Quit", "退出")).as_ptr()));
         let mut pt = POINT::default();
         let _ = GetCursorPos(&mut pt);
         // Without this the menu does not close when clicking elsewhere.
@@ -410,7 +410,7 @@ fn menu(hwnd: HWND) {
             }
             ID_REVOKE => {
                 crate::pair::revoke_all();
-                balloon(&crate::tr!("연결을 모두 끊었어요", "All tablets disconnected"), &crate::tr!("아이패드에서 다시 연결하려면 PC에 뜨는 번호를 입력하세요", "To reconnect, enter the number the PC shows on the tablet"));
+                balloon(&crate::tr!("연결을 모두 끊었어요", "All tablets disconnected", "所有平板已断开连接"), &crate::tr!("아이패드에서 다시 연결하려면 PC에 뜨는 번호를 입력하세요", "To reconnect, enter the number the PC shows on the tablet", "如需重新连接，请在平板上输入电脑显示的号码"));
             }
             ID_QUIT => {
                 let _ = Shell_NotifyIconW(NIM_DELETE, &icon_data(hwnd));

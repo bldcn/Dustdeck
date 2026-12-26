@@ -4,11 +4,11 @@ use crate::util::Res;
 use serde_json::Value;
 
 pub fn capture() -> Res<Value> {
-    Err(crate::tr!("macOS에서는 아직 쓸 수 없어요", "Not available on macOS yet"))
+    Err(crate::tr!("macOS에서는 아직 쓸 수 없어요", "Not available on macOS yet", "macOS 上暂不支持"))
 }
 
 pub fn apply(_layout: &Value) -> Res<()> {
-    Err(crate::tr!("macOS에서는 아직 쓸 수 없어요", "Not available on macOS yet"))
+    Err(crate::tr!("macOS에서는 아직 쓸 수 없어요", "Not available on macOS yet", "macOS 上暂不支持"))
 }
 
 pub fn keep() {}
@@ -26,9 +26,9 @@ pub fn screens() -> Vec<Value> {
 }
 
 pub fn set_brightness(_id: &str, _percent: u32) -> Res<()> {
-    Err(crate::tr!("macOS에서는 아직 쓸 수 없어요", "Not available on macOS yet"))
+    Err(crate::tr!("macOS에서는 아직 쓸 수 없어요", "Not available on macOS yet", "macOS 上暂不支持"))
 }
 
 pub fn set_hdr(_id: &str, _on: bool) -> Res<()> {
-    Err(crate::tr!("macOS에서는 아직 쓸 수 없어요", "Not available on macOS yet"))
+    Err(crate::tr!("macOS에서는 아직 쓸 수 없어요", "Not available on macOS yet", "macOS 上暂不支持"))
 }

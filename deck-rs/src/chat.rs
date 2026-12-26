@@ -76,7 +76,7 @@ pub fn poll(cfg: &Value, after: u64) -> Value {
     let set = |x: &&Value| !util::s(x, "twitch").trim().is_empty() || !util::s(x, "youtube").trim().is_empty();
     let page = all.iter().find(|x| set(x)).or(all.first()).copied();
     let Some(page) = page else {
-        return json!({"ok": false, "error": crate::tr!("채팅 페이지가 없어요", "There is no chat page")});
+        return json!({"ok": false, "error": crate::tr!("채팅 페이지가 없어요", "There is no chat page", "没有聊天页面")});
     };
     let setup = (
         twitch_channel(util::s(page, "twitch")),
@@ -84,7 +84,7 @@ pub fn poll(cfg: &Value, after: u64) -> Value {
         util::s(cfg, "youtubeKey").trim().to_string(),
     );
     if setup.0.is_empty() && setup.1.is_empty() {
-        return json!({"ok": false, "error": crate::tr!("편집 화면에서 채팅 페이지에 채널을 넣어 주세요", "Add a channel to the chat page in the editor")});
+        return json!({"ok": false, "error": crate::tr!("편집 화면에서 채팅 페이지에 채널을 넣어 주세요", "Add a channel to the chat page in the editor", "请在编辑器中为聊天页面添加频道")});
     }
     let start: Vec<&'static str> = with(|c| {
         c.wanted = Some(Instant::now());
@@ -123,10 +123,10 @@ pub fn poll(cfg: &Value, after: u64) -> Value {
         }
         let mut st = serde_json::Map::new();
         if !c.setup.0.is_empty() {
-            st.insert("twitch".into(), c.status.get("twitch").map_or(json!([false, crate::tr!("연결 중", "Connecting")]), |s| json!([s.0, s.1])));
+            st.insert("twitch".into(), c.status.get("twitch").map_or(json!([false, crate::tr!("연결 중", "Connecting", "连接中")]), |s| json!([s.0, s.1])));
         }
         if !c.setup.1.is_empty() {
-            st.insert("youtube".into(), c.status.get("youtube").map_or(json!([false, crate::tr!("연결 중", "Connecting")]), |s| json!([s.0, s.1])));
+            st.insert("youtube".into(), c.status.get("youtube").map_or(json!([false, crate::tr!("연결 중", "Connecting", "连接中")]), |s| json!([s.0, s.1])));
         }
         json!({"ok": true, "msgs": msgs, "status": st})
     })
@@ -157,9 +157,9 @@ fn twitch(chan: &str, gen: u64) {
 
 /// One connection, until it drops (Err) or is no longer wanted (Ok).
 fn twitch_once(chan: &str, gen: u64) -> Result<(), String> {
-    let lost = || crate::tr!("트위치 연결이 끊겼어요", "Lost the Twitch connection");
+    let lost = || crate::tr!("트위치 연결이 끊겼어요", "Lost the Twitch connection", "Twitch 连接已断开");
     let addr = "irc.chat.twitch.tv:6667".to_socket_addrs().map_err(|_| lost())?.next().ok_or_else(lost)?;
-    let mut sock = TcpStream::connect_timeout(&addr, Duration::from_secs(8)).map_err(|_| crate::tr!("트위치에 연결할 수 없어요", "Can't reach Twitch"))?;
+    let mut sock = TcpStream::connect_timeout(&addr, Duration::from_secs(8)).map_err(|_| crate::tr!("트위치에 연결할 수 없어요", "Can't reach Twitch", "无法连接 Twitch"))?;
     sock.set_read_timeout(Some(Duration::from_secs(1))).ok();
     // a "justinfan" nick reads chat without an account
     let nick = format!("justinfan{}", 10000 + std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.subsec_nanos()) % 80000);
@@ -251,13 +251,13 @@ fn youtube(target: &str, key: &str, gen: u64) {
                 crate::log!("youtube web chat failed ({e}); using the API key");
                 match live_chat_id(&video, key) {
                     Ok(Some(chat)) => youtube_chat(&chat, key, gen),
-                    Ok(None) => Err((crate::tr!("지금 방송 중이 아니에요", "Not live right now"), 60)),
+                    Ok(None) => Err((crate::tr!("지금 방송 중이 아니에요", "Not live right now", "当前未直播"), 60)),
                     Err(e) => Err((e, 60)),
                 }
             }
             Err(Broken(e)) => {
                 crate::log!("youtube web chat failed: {e}");
-                Err((crate::tr!("유튜브 채팅을 읽을 수 없어요 (업데이트가 필요하거나, API 키를 넣으면 돼요)", "Can't read YouTube chat (needs an update, or add an API key)"), 600))
+                Err((crate::tr!("유튜브 채팅을 읽을 수 없어요 (업데이트가 필요하거나, API 키를 넣으면 돼요)", "Can't read YouTube chat (needs an update, or add an API key)", "无法读取 YouTube 聊天（需要更新，或添加 API 密钥）"), 600))
             }
             Err(Soft(e, pause)) => Err((e, pause)),
             Ok(()) => Ok(()),
@@ -362,7 +362,7 @@ fn web_chat(target: &str, video: &str, gen: u64) -> Result<(), WebErr> {
     let page = crate::net::request("GET", &format!("https://www.youtube.com/live_chat?is_popout=1&v={video}"), &web_headers(), None, 15)
         .map_err(|e| Soft(e, 30))?;
     if page.status != 200 {
-        return Err(Soft(crate::tr!("유튜브가 {}(으)로 답했어요", "YouTube answered {}", page.status), 60));
+        return Err(Soft(crate::tr!("유튜브가 {}(으)로 답했어요", "YouTube answered {}", "YouTube 返回了 {}", page.status), 60));
     }
     let html = String::from_utf8_lossy(&page.body);
     let version = html.split("\"INNERTUBE_CLIENT_VERSION\":\"").nth(1).and_then(|s| s.split('"').next()).unwrap_or("2.20250101.00.00").to_string();
@@ -370,10 +370,10 @@ fn web_chat(target: &str, video: &str, gen: u64) -> Result<(), WebErr> {
     let chat = &data["contents"]["liveChatRenderer"];
     if chat.is_null() {
         // a page without a chat: the stream is over, not started, or has chat turned off
-        return Err(Soft(crate::tr!("지금 방송 중이 아니거나 채팅이 꺼져 있어요", "Not live, or the chat is off"), 60));
+        return Err(Soft(crate::tr!("지금 방송 중이 아니거나 채팅이 꺼져 있어요", "Not live, or the chat is off", "未直播，或聊天已关闭"), 60));
     }
     let (mut cont, mut wait_ms) = next_cont(&chat["continuations"]).ok_or_else(|| Broken("no continuation".into()))?;
-    status("youtube", true, crate::tr!("연결됨", "Connected"));
+    status("youtube", true, crate::tr!("연결됨", "Connected", "已连接"));
     // the page holds the recent past: show only its end
     let first: Vec<Value> = chat["actions"].as_array().into_iter().flatten().filter_map(web_message).collect();
     for m in first.iter().skip(first.len().saturating_sub(20)) {
@@ -393,13 +393,13 @@ fn web_chat(target: &str, video: &str, gen: u64) -> Result<(), WebErr> {
             match channel_live(target) {
                 Ok(Some(now)) if now != video => {
                     crate::log!("youtube: the channel is live on another stream now; switching");
-                    return Err(Soft(crate::tr!("새 방송으로 옮기는 중", "Moving to the new stream"), 0));
+                    return Err(Soft(crate::tr!("새 방송으로 옮기는 중", "Moving to the new stream", "正在切换到新直播"), 0));
                 }
                 // twice in a row, so one odd answer from YouTube does not drop a working chat
                 Ok(None) => {
                     gone += 1;
                     if gone >= 2 {
-                        return Err(Soft(crate::tr!("방송이 끝났어요", "The stream ended"), 30));
+                        return Err(Soft(crate::tr!("방송이 끝났어요", "The stream ended", "直播已结束"), 30));
                     }
                 }
                 _ => gone = 0, // the same stream, or the check failed: keep reading
@@ -433,7 +433,7 @@ fn web_chat(target: &str, video: &str, gen: u64) -> Result<(), WebErr> {
         let live = &v["continuationContents"]["liveChatContinuation"];
         let Some((c, ms)) = next_cont(&live["continuations"]) else {
             // no next part: the chat has ended
-            return Err(Soft(crate::tr!("방송이 끝났어요", "The stream ended"), 60));
+            return Err(Soft(crate::tr!("방송이 끝났어요", "The stream ended", "直播已结束"), 60));
         };
         fails = 0;
         cont = c;
@@ -467,7 +467,7 @@ fn video_id(target: &str) -> Result<String, String> {
     if let Some(id) = fixed_video(target) {
         return Ok(id);
     }
-    channel_live(target)?.ok_or_else(|| crate::tr!("지금 방송 중이 아니에요", "Not live right now"))
+    channel_live(target)?.ok_or_else(|| crate::tr!("지금 방송 중이 아니에요", "Not live right now", "当前未直播"))
 }
 
 /// The one stream a video id or video address names; None for a channel.
@@ -501,7 +501,7 @@ fn channel_live(target: &str) -> Result<Option<String>, String> {
     };
     let r = crate::net::request("GET", &page, &web_headers(), None, 15)?;
     if r.status == 404 {
-        return Err(crate::tr!("그런 유튜브 채널이 없어요", "No such YouTube channel"));
+        return Err(crate::tr!("그런 유튜브 채널이 없어요", "No such YouTube channel", "没有该 YouTube 频道"));
     }
     let html = String::from_utf8_lossy(&r.body);
     let canon = html.split("<link rel=\"canonical\" href=\"").nth(1).and_then(|s| s.split('"').next()).unwrap_or("");
@@ -518,11 +518,11 @@ fn api(path: &str, key: &str) -> Result<Value, (String, u64)> {
     let reason = v["error"]["errors"][0]["reason"].as_str().unwrap_or("").to_string();
     let detail = v["error"]["details"][0]["reason"].as_str().unwrap_or("");
     Err(match (reason.as_str(), detail) {
-        ("quotaExceeded", _) | ("rateLimitExceeded", _) => (crate::tr!("오늘 유튜브 API 사용량을 다 썼어요 (내일 다시 돼요)", "Today's YouTube API quota is used up (back tomorrow)"), 1800),
-        (_, "API_KEY_INVALID") | ("keyInvalid", _) => (crate::tr!("유튜브 API 키가 맞지 않아요", "The YouTube API key is not valid"), 300),
-        ("liveChatEnded", _) | ("liveChatNotFound", _) | ("liveChatDisabled", _) => (crate::tr!("채팅이 끝났거나 꺼져 있어요", "The chat ended or is turned off"), 60),
-        ("accessNotConfigured", _) | (_, "SERVICE_DISABLED") => (crate::tr!("구글 클라우드에서 YouTube Data API v3를 켜야 해요", "Turn on YouTube Data API v3 in Google Cloud"), 300),
-        _ => (crate::tr!("유튜브가 {}(으)로 답했어요 {}", "YouTube answered {} {}", r.status, reason), 60),
+        ("quotaExceeded", _) | ("rateLimitExceeded", _) => (crate::tr!("오늘 유튜브 API 사용량을 다 썼어요 (내일 다시 돼요)", "Today's YouTube API quota is used up (back tomorrow)", "今日 YouTube API 配额已用完（明天恢复）"), 1800),
+        (_, "API_KEY_INVALID") | ("keyInvalid", _) => (crate::tr!("유튜브 API 키가 맞지 않아요", "The YouTube API key is not valid", "YouTube API 密钥无效"), 300),
+        ("liveChatEnded", _) | ("liveChatNotFound", _) | ("liveChatDisabled", _) => (crate::tr!("채팅이 끝났거나 꺼져 있어요", "The chat ended or is turned off", "聊天已结束或已关闭"), 60),
+        ("accessNotConfigured", _) | (_, "SERVICE_DISABLED") => (crate::tr!("구글 클라우드에서 YouTube Data API v3를 켜야 해요", "Turn on YouTube Data API v3 in Google Cloud", "请在 Google Cloud 中启用 YouTube Data API v3"), 300),
+        _ => (crate::tr!("유튜브가 {}(으)로 답했어요 {}", "YouTube answered {} {}", "YouTube 返回了 {} {}", r.status, reason), 60),
     })
 }
 
@@ -539,7 +539,7 @@ fn enc(s: &str) -> String {
 fn youtube_chat(chat: &str, key: &str, gen: u64) -> Result<(), (String, u64)> {
     let mut token: Option<String> = None;
     let mut first = true;
-    status("youtube", true, crate::tr!("연결됨", "Connected"));
+    status("youtube", true, crate::tr!("연결됨", "Connected", "已连接"));
     while alive(gen) {
         let mut path = format!("liveChat/messages?liveChatId={}&part=snippet,authorDetails&maxResults=200", enc(chat));
         if let Some(t) = &token {
@@ -563,7 +563,7 @@ fn youtube_chat(chat: &str, key: &str, gen: u64) -> Result<(), (String, u64)> {
         }
         first = false;
         if v["offlineAt"].is_string() {
-            return Err((crate::tr!("방송이 끝났어요", "The stream ended"), 60));
+            return Err((crate::tr!("방송이 끝났어요", "The stream ended", "直播已结束"), 60));
         }
         token = v["nextPageToken"].as_str().map(String::from);
         // at least 8 s apart: each read costs quota (10,000 units a day by default)

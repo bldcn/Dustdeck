@@ -11,7 +11,7 @@ pub struct Response {
 
 /// The parts WinHTTP wants: (https?, host, port, path with query).
 fn split_url(url: &str) -> Result<(bool, String, u16, String), String> {
-    let bad = || crate::tr!("주소가 올바르지 않아요: {url}", "Not a valid address: {url}");
+    let bad = || crate::tr!("주소가 올바르지 않아요: {url}", "Not a valid address: {url}", "地址无效：{url}");
     let (secure, rest) = if let Some(r) = url.strip_prefix("https://") {
         (true, r)
     } else if let Some(r) = url.strip_prefix("http://") {
@@ -68,7 +68,7 @@ fn fetch(method: &str, url: &str, headers: &[(String, String)], body: Option<&[u
         let result = (|| {
             let conn = WinHttpConnect(session, PCWSTR(host_w.as_ptr()), port, 0);
             if conn.is_null() {
-                return Err(crate::tr!("{host}에 연결할 수 없어요", "Can't reach {host}"));
+                return Err(crate::tr!("{host}에 연결할 수 없어요", "Can't reach {host}", "无法连接 {host}"));
             }
             handles.push(conn);
             let flags = if secure { WINHTTP_FLAG_SECURE } else { WINHTTP_OPEN_REQUEST_FLAGS(0) };
@@ -82,9 +82,9 @@ fn fetch(method: &str, url: &str, headers: &[(String, String)], body: Option<&[u
                 None => (None, 0),
             };
             WinHttpSendRequest(req, if head_w.is_empty() { None } else { Some(&head_w) }, ptr, len, len, 0)
-                .map_err(|e| crate::tr!("{host}에 보내지 못했어요: {}", "Couldn't send to {host}: {}", why(&e)))?;
+                .map_err(|e| crate::tr!("{host}에 보내지 못했어요: {}", "Couldn't send to {host}: {}", "无法发送至 {host}：{}", why(&e)))?;
             WinHttpReceiveResponse(req, std::ptr::null_mut())
-                .map_err(|e| crate::tr!("{host}에서 답이 없어요: {}", "No answer from {host}: {}", why(&e)))?;
+                .map_err(|e| crate::tr!("{host}에서 답이 없어요: {}", "No answer from {host}: {}", "{host} 无响应：{}", why(&e)))?;
             let mut status = 0u32;
             let mut n = 4u32;
             WinHttpQueryHeaders(req, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, PCWSTR::null(), Some((&mut status as *mut u32).cast()), &mut n, std::ptr::null_mut())
@@ -111,11 +111,11 @@ fn fetch(method: &str, url: &str, headers: &[(String, String)], body: Option<&[u
 /// WinHTTP's errors have no text in the system message table: name the usual ones.
 fn why(e: &windows::core::Error) -> String {
     match (e.code().0 as u32) & 0xFFFF {
-        12002 => crate::tr!("시간이 초과됐어요", "timed out"),
-        12007 => crate::tr!("그런 주소를 찾을 수 없어요", "no such host"),
-        12029 => crate::tr!("연결할 수 없어요 (꺼져 있거나 막혀 있어요)", "can't connect (off or blocked)"),
-        12030 | 12152 => crate::tr!("연결이 끊겼어요", "the connection dropped"),
-        12175 | 12045 | 12038 | 12037 | 12057 => crate::tr!("보안 인증서 문제예요", "certificate problem"),
+        12002 => crate::tr!("시간이 초과됐어요", "timed out", "已超时"),
+        12007 => crate::tr!("그런 주소를 찾을 수 없어요", "no such host", "找不到该主机"),
+        12029 => crate::tr!("연결할 수 없어요 (꺼져 있거나 막혀 있어요)", "can't connect (off or blocked)", "无法连接（已关机或被阻止）"),
+        12030 | 12152 => crate::tr!("연결이 끊겼어요", "the connection dropped", "连接已断开"),
+        12175 | 12045 | 12038 | 12037 | 12057 => crate::tr!("보안 인증서 문제예요", "certificate problem", "证书问题"),
         n => {
             let m = e.message();
             if m.trim().is_empty() { format!("WinHTTP {n}") } else { m }

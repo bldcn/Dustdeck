@@ -40,8 +40,8 @@ fn spaced(code: &str) -> String {
 
 fn show(code: &str) {
     crate::tray::balloon(
-        &crate::tr!("아이패드 연결 번호", "Tablet pairing number"),
-        &crate::tr!("{}\n아이패드에 이 번호를 입력하세요 (2분 동안 유효)", "{}\nEnter this number on the tablet (valid for 2 minutes)", spaced(code)),
+        &crate::tr!("아이패드 연결 번호", "Tablet pairing number", "平板配对号码"),
+        &crate::tr!("{}\n아이패드에 이 번호를 입력하세요 (2분 동안 유효)", "{}\nEnter this number on the tablet (valid for 2 minutes)", "{}\n请在平板上输入此号码（2 分钟内有效）", spaced(code)),
     );
 }
 
@@ -65,7 +65,7 @@ fn pick_code(from: &str) -> Res<Option<String>> {
     let mut s = STATE.lock().unwrap();
     if let Some(t) = s.locked_until {
         if t > Instant::now() {
-            return Err(crate::tr!("번호를 여러 번 틀렸어요. 1분 뒤에 다시 해 주세요", "Too many wrong numbers. Try again in a minute"));
+            return Err(crate::tr!("번호를 여러 번 틀렸어요. 1분 뒤에 다시 해 주세요", "Too many wrong numbers. Try again in a minute", "号码输错次数过多。请一分钟后再试"));
         }
         s.locked_until = None;
     }
@@ -90,23 +90,23 @@ pub fn finish(code: &str, from: &str) -> Res<String> {
     let mut s = STATE.lock().unwrap();
     let Some(p) = s.pending.as_mut().filter(|p| p.made.elapsed() < VALID_FOR) else {
         s.pending = None;
-        return Err(crate::tr!("번호가 만료됐어요. 다시 요청해 주세요", "The number expired. Ask for a new one"));
+        return Err(crate::tr!("번호가 만료됐어요. 다시 요청해 주세요", "The number expired. Ask for a new one", "号码已过期。请重新获取"));
     };
     p.tries += 1;
     if util::same_secret(&code, &p.code) {
         s.pending = None;
         drop(s); // the balloon redraws the tray icon, which reads STATE
         crate::log!("tablet paired: {from}");
-        crate::tray::balloon(&crate::tr!("아이패드 연결됨", "Tablet connected"), &crate::tr!("{from} 기기가 연결됐어요", "{from} is now connected"));
+        crate::tray::balloon(&crate::tr!("아이패드 연결됨", "Tablet connected", "平板已连接"), &crate::tr!("{from} 기기가 연결됐어요", "{from} is now connected", "{from} 已连接"));
         return Ok(crate::http::token());
     }
     if p.tries >= MAX_TRIES {
         s.pending = None;
         s.locked_until = Some(Instant::now() + LOCKOUT);
         crate::log!("pairing: too many wrong numbers from {from}");
-        return Err(crate::tr!("번호를 5번 틀렸어요. 1분 뒤에 다시 요청해 주세요", "Wrong 5 times. Ask for a new number in a minute"));
+        return Err(crate::tr!("번호를 5번 틀렸어요. 1분 뒤에 다시 요청해 주세요", "Wrong 5 times. Ask for a new number in a minute", "已输错 5 次。请一分钟后重新获取号码"));
     }
-    Err(crate::tr!("번호가 틀렸어요 ({}번 남음)", "Wrong number ({} tries left)", MAX_TRIES - p.tries))
+    Err(crate::tr!("번호가 틀렸어요 ({}번 남음)", "Wrong number ({} tries left)", "号码错误（还剩 {} 次机会）", MAX_TRIES - p.tries))
 }
 
 /// Tray "disconnect all": a new key, so every paired tablet has to pair again.

@@ -32,7 +32,7 @@ impl Session {
 
 #[cfg(not(windows))]
 pub fn grant() -> crate::util::Res<()> {
-    Err(crate::tr!("이 PC에서는 FPS를 볼 수 없어요", "FPS isn't available on this computer"))
+    Err(crate::tr!("이 PC에서는 FPS를 볼 수 없어요", "FPS isn't available on this computer", "此电脑不支持查看 FPS"))
 }
 
 #[cfg(windows)]
@@ -206,7 +206,7 @@ mod win {
         let line = String::from_utf8_lossy(&out.stdout);
         let sid = line.trim().rsplit(',').next().unwrap_or("").trim_matches('"').to_string();
         if !sid.starts_with("S-1-") || !sid[4..].chars().all(|c| c.is_ascii_digit() || c == '-') {
-            return Err(crate::tr!("이 계정을 알아내지 못했어요", "Couldn't tell which account this is"));
+            return Err(crate::tr!("이 계정을 알아내지 못했어요", "Couldn't tell which account this is", "无法识别此账户"));
         }
         let args = format!("-NoProfile -WindowStyle Hidden -Command Add-LocalGroupMember -SID S-1-5-32-559 -Member {sid}");
         let wide = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
@@ -215,7 +215,7 @@ mod win {
             ShellExecuteW(None, PCWSTR(verb.as_ptr()), PCWSTR(file.as_ptr()), PCWSTR(params.as_ptr()), PCWSTR::null(), SW_HIDE)
         };
         if r.0 as isize <= 32 {
-            return Err(crate::tr!("PC에서 허락하지 않았어요", "It wasn't allowed on the PC"));
+            return Err(crate::tr!("PC에서 허락하지 않았어요", "It wasn't allowed on the PC", "PC 未允许此操作"));
         }
         Ok(())
     }

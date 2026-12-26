@@ -28,7 +28,7 @@ pub fn shell_open(target: &str, _params: Option<&str>) -> Res<()> {
         Ok(())
     } else {
         let why = String::from_utf8_lossy(&out.stderr).trim().to_string();
-        Err(crate::tr!("열지 못했어요: {target} {why}", "Couldn't open: {target} {why}"))
+        Err(crate::tr!("열지 못했어요: {target} {why}", "Couldn't open: {target} {why}", "打开失败：{target} {why}"))
     }
 }
 
@@ -79,7 +79,7 @@ pub fn shell_open(target: &str, params: Option<&str>) -> Res<()> {
         )
     };
     if r.0 as isize <= 32 {
-        return Err(crate::tr!("열지 못했어요: {target}", "Couldn't open: {target}"));
+        return Err(crate::tr!("열지 못했어요: {target}", "Couldn't open: {target}", "打开失败：{target}"));
     }
     Ok(())
 }
@@ -148,7 +148,7 @@ fn focus_app(action: &Value) -> Res<()> {
     let win = input::list_windows(None).into_iter().find(|(w, _)| apps.contains(&input::process_name(*w)));
     let Some((hwnd, _)) = win else {
         let name = util::s(action, "app_name");
-        return Err(crate::tr!("{} 윈도우가 없어요", "No {} window is open", if name.is_empty() { apps[0].as_str() } else { name }));
+        return Err(crate::tr!("{} 윈도우가 없어요", "No {} window is open", "没有打开的 {} 窗口", if name.is_empty() { apps[0].as_str() } else { name }));
     };
     input::focus_window(hwnd)?;
     sleep(Duration::from_millis(150));
@@ -162,7 +162,7 @@ fn http_action(action: &Value) -> Res<()> {
     let method = match util::s(action, "method").to_uppercase().as_str() {
         "" => "GET".to_string(),
         m @ ("GET" | "POST" | "PUT" | "PATCH" | "DELETE") => m.to_string(),
-        m => return Err(crate::tr!("지원하지 않는 방식: {m}", "Unsupported method: {m}")),
+        m => return Err(crate::tr!("지원하지 않는 방식: {m}", "Unsupported method: {m}", "不支持的方法：{m}")),
     };
     let mut headers: Vec<(String, String)> = action
         .get("headers")
@@ -183,7 +183,7 @@ fn http_action(action: &Value) -> Res<()> {
     if (200..300).contains(&r.status) {
         Ok(())
     } else {
-        Err(crate::tr!("서버가 {}(으)로 답했어요", "The server answered {}", r.status))
+        Err(crate::tr!("서버가 {}(으)로 답했어요", "The server answered {}", "服务器返回了 {}", r.status))
     }
 }
 
@@ -211,7 +211,7 @@ pub fn run_action(action: &Value, cfg: &Value) -> Res<()> {
             let name = util::s(action, "name");
             let saved = cfg.get("displays").and_then(Value::as_array).into_iter().flatten().find(|d| util::s(d, "name") == name);
             let Some(saved) = saved else {
-                return Err(crate::tr!("저장한 모니터 구성 '{name}'이(가) 없어요", "There is no saved monitor layout '{name}'"));
+                return Err(crate::tr!("저장한 모니터 구성 '{name}'이(가) 없어요", "There is no saved monitor layout '{name}'", "没有名为 '{name}' 的已保存显示器布局"));
             };
             crate::display::apply(saved)
         }
@@ -220,7 +220,7 @@ pub fn run_action(action: &Value, cfg: &Value) -> Res<()> {
             let name = util::s(action, "layout");
             let layout = cfg.get("layouts").and_then(Value::as_array).into_iter().flatten().find(|l| util::s(l, "name") == name);
             let Some(layout) = layout else {
-                return Err(crate::tr!("저장한 배치 '{name}'이(가) 없어요", "There is no saved layout '{name}'"));
+                return Err(crate::tr!("저장한 배치 '{name}'이(가) 없어요", "There is no saved layout '{name}'", "没有名为 '{name}' 的已保存布局"));
             };
             let (placed, missing) = input::apply_layout(layout.get("windows").and_then(Value::as_array).map(Vec::as_slice).unwrap_or(&[]))?;
             crate::log!("layout {name}: {placed} placed, {missing} not open");

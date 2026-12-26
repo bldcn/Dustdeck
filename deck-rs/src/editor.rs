@@ -286,7 +286,7 @@ pub fn bookmarks_for_tablet(cfg: &Value) -> Value {
 
 /// Opens a bookmark in the browser (and profile) it came from.
 pub fn open_bookmark(id: &str) -> Res<()> {
-    let b = bookmarks().into_iter().find(|b| b.id == id).ok_or_else(|| crate::tr!("그 즐겨찾기를 찾지 못했어요", "Couldn't find that bookmark"))?;
+    let b = bookmarks().into_iter().find(|b| b.id == id).ok_or_else(|| crate::tr!("그 즐겨찾기를 찾지 못했어요", "Couldn't find that bookmark", "找不到该书签"))?;
     let params = format!("--profile-directory=\"{}\" \"{}\"", b.profile, b.url);
     shell_open(b.exe, Some(&params)).or_else(|_| shell_open(&b.url, None))
 }
@@ -366,7 +366,7 @@ pub fn backups_json() -> Value {
 /// Puts a backup back as deck.json (the current file is backed up first, so this can be undone too).
 pub fn restore_backup(name: &str) -> Res<()> {
     if !backup_name_ok(name) {
-        return Err(crate::tr!("백업 이름이 잘못됐어요", "Not a backup name"));
+        return Err(crate::tr!("백업 이름이 잘못됐어요", "Not a backup name", "备份名称无效"));
     }
     let bytes = fs::read(backup_dir().join(name)).msg()?;
     let deck: Value = serde_json::from_slice(&bytes).msg()?;
@@ -379,18 +379,18 @@ pub fn restore_backup(name: &str) -> Res<()> {
 // ---------------------------------------------------------------- saving
 
 pub fn save_deck(new: &Value) -> Res<()> {
-    let pages = new.get("pages").and_then(Value::as_array).ok_or_else(|| crate::tr!("pages가 없어요", "No pages"))?;
+    let pages = new.get("pages").and_then(Value::as_array).ok_or_else(|| crate::tr!("pages가 없어요", "No pages", "缺少 pages"))?;
     for p in pages {
         if !p.is_object() || util::s(p, "name").is_empty() {
-            return Err(crate::tr!("페이지 이름이 비었어요", "A page has no name"));
+            return Err(crate::tr!("페이지 이름이 비었어요", "A page has no name", "有页面没有名称"));
         }
         let ty = p.get("type").and_then(Value::as_str).unwrap_or("buttons");
         if ty == "buttons" && p.get("buttons").is_some_and(|b| !b.is_array()) {
-            return Err(crate::tr!("buttons 형식이 잘못됐어요", "buttons is not in the right format"));
+            return Err(crate::tr!("buttons 형식이 잘못됐어요", "buttons is not in the right format", "buttons 格式不正确"));
         }
         for sec in p.get("sections").and_then(Value::as_array).into_iter().flatten() {
             if !sec.is_object() || sec.get("buttons").is_some_and(|b| !b.is_array()) {
-                return Err(crate::tr!("메뉴 형식이 잘못됐어요", "A menu is not in the right format"));
+                return Err(crate::tr!("메뉴 형식이 잘못됐어요", "A menu is not in the right format", "有菜单格式不正确"));
             }
         }
     }
@@ -411,7 +411,7 @@ pub fn save_icon(b64: &str) -> Res<String> {
     let raw = b64.rsplit(',').next().unwrap_or("");
     let data = base64::engine::general_purpose::STANDARD.decode(raw.trim()).msg()?;
     if !data.starts_with(b"\x89PNG") || data.len() > 2_000_000 {
-        return Err(crate::tr!("PNG 이미지만 올릴 수 있어요", "Only PNG images can be uploaded"));
+        return Err(crate::tr!("PNG 이미지만 올릴 수 있어요", "Only PNG images can be uploaded", "只能上传 PNG 图片"));
     }
     let dir = util::path("icons");
     fs::create_dir_all(&dir).msg()?;
@@ -466,7 +466,7 @@ pub fn import_images(images: &Value) -> Res<Value> {
     let mut map = serde_json::Map::new();
     if let Some(m) = images.as_object() {
         if m.len() > 500 {
-            return Err(crate::tr!("그림이 너무 많아요", "Too many pictures"));
+            return Err(crate::tr!("그림이 너무 많아요", "Too many pictures", "图片太多"));
         }
         for (old, b64) in m {
             let name = save_icon(b64.as_str().unwrap_or(""))?;

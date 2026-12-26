@@ -129,7 +129,7 @@ fn read(n: &UserNotification) -> Option<(Value, Option<String>)> {
     let cut = |s: String, n: usize| s.chars().take(n).collect::<String>();
     let time = n.CreationTime().map(|t| util::winrt_unix(t.UniversalTime) as i64).unwrap_or(0);
     Some((
-        json!({"id": id, "app": if app.is_empty() { crate::tr!("알림", "Notification") } else { app },
+        json!({"id": id, "app": if app.is_empty() { crate::tr!("알림", "Notification", "通知") } else { app },
                "title": cut(texts.first().cloned().unwrap_or_default(), 200),
                "body": cut(texts.iter().skip(1).cloned().collect::<Vec<_>>().join(" "), 400), "time": time, "icon": icon}),
         aumid,
@@ -166,11 +166,11 @@ impl Notifications {
             util::com_init();
             let listener = match UserNotificationListener::Current() {
                 Ok(l) => l,
-                Err(e) => return self.fail(crate::tr!("알림 기능을 열지 못했어요: {e}", "Couldn't open Windows notifications: {e}")),
+                Err(e) => return self.fail(crate::tr!("알림 기능을 열지 못했어요: {e}", "Couldn't open Windows notifications: {e}", "无法打开 Windows 通知：{e}")),
             };
             let allowed = listener.RequestAccessAsync().ok().and_then(|op| op.join().ok());
             if allowed != Some(UserNotificationListenerAccessStatus::Allowed) {
-                return self.fail(crate::tr!("윈도우 설정 > 개인 정보 > 알림에서 앱의 알림 접근을 허용해 주세요", "Allow notification access in Windows Settings > Privacy > Notifications"));
+                return self.fail(crate::tr!("윈도우 설정 > 개인 정보 > 알림에서 앱의 알림 접근을 허용해 주세요", "Allow notification access in Windows Settings > Privacy > Notifications", "请在 Windows 设置 > 隐私 > 通知中允许通知访问"));
             }
             self.inner.lock().unwrap().ready = true;
             self.start_remover();
@@ -187,7 +187,7 @@ impl Notifications {
             loop {
                 util::wait_awake();
                 let r = self.refresh(&listener);
-                self.inner.lock().unwrap().error = r.err().map(|e| crate::tr!("알림을 읽지 못했어요: {e}", "Couldn't read notifications: {e}"));
+                self.inner.lock().unwrap().error = r.err().map(|e| crate::tr!("알림을 읽지 못했어요: {e}", "Couldn't read notifications: {e}", "无法读取通知：{e}"));
                 // the read itself touches the database: let that settle before taking its stamp
                 thread::sleep(Duration::from_secs(2));
                 while rx.try_recv().is_ok() {}
@@ -271,7 +271,7 @@ impl Notifications {
             }
         }
         let jobs = self.jobs.lock().unwrap();
-        jobs.as_ref().ok_or_else(|| crate::tr!("알림 기능이 준비되지 않았어요", "Notifications aren't ready yet"))?.send(job).map_err(|_| crate::tr!("알림 기능이 멈췄어요", "Notifications stopped working"))
+        jobs.as_ref().ok_or_else(|| crate::tr!("알림 기능이 준비되지 않았어요", "Notifications aren't ready yet", "通知功能尚未就绪"))?.send(job).map_err(|_| crate::tr!("알림 기능이 멈췄어요", "Notifications stopped working", "通知功能已停止工作"))
     }
 
     pub fn snapshot(&self) -> Value {
@@ -297,9 +297,9 @@ impl Notifications {
 
     pub fn command(&self, cmd: &str, id: Option<&Value>) -> Res<()> {
         if !self.inner.lock().unwrap().ready {
-            return Err(self.inner.lock().unwrap().error.clone().unwrap_or(crate::tr!("알림 기능이 준비되지 않았어요", "Notifications aren't ready yet")));
+            return Err(self.inner.lock().unwrap().error.clone().unwrap_or(crate::tr!("알림 기능이 준비되지 않았어요", "Notifications aren't ready yet", "通知功能尚未就绪")));
         }
-        let id = || util::num(id).map(|v| v as u32).ok_or_else(|| crate::tr!("id가 없어요", "id is missing"));
+        let id = || util::num(id).map(|v| v as u32).ok_or_else(|| crate::tr!("id가 없어요", "id is missing", "缺少 id"));
         match cmd {
             "open" => {
                 // Windows can't replay the toast's own click. Use the link the sender registered for this
@@ -336,7 +336,7 @@ impl Notifications {
                             front_soon(move || window_of(&aumid));
                         }
                     },
-                    (None, None) => return Err(crate::tr!("이 알림을 보낸 앱을 찾지 못했어요", "Couldn't find the app that sent this notification")),
+                    (None, None) => return Err(crate::tr!("이 알림을 보낸 앱을 찾지 못했어요", "Couldn't find the app that sent this notification", "找不到发送此通知的应用")),
                 }
                 self.remove_later(Job::Remove(id)) // like clicking it in Windows
             }

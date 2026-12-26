@@ -3,7 +3,9 @@
 //! Nothing is downloaded until the user picks "Update" in the tray menu (update_now): then the
 //! release zip replaces the program files in place (deck.json and the other files of the user's
 //! are not in the zip) and the new version starts.
-//! Off with deck.json "updateCheck": false, and always off in the Store package (the Store updates it).
+//! In this Simplified Chinese build the check is OFF by default: the official release would
+//! replace the Chinese build. It only runs with deck.json "updateCheck": true (opt-in, knowing
+//! the update comes from the official repository), and always off in the Store package.
 
 use crate::util;
 use serde_json::{json, Value};
@@ -23,7 +25,8 @@ pub fn busy() -> bool {
 }
 
 fn on(cfg: &Value) -> bool {
-    !util::packaged() && cfg.get("updateCheck").and_then(Value::as_bool) != Some(false)
+    // zh build: opt-in only, so the official release never overwrites the Chinese build by default
+    !util::packaged() && cfg.get("updateCheck").and_then(Value::as_bool) == Some(true)
 }
 
 fn enabled() -> bool {
@@ -62,8 +65,8 @@ pub fn start() {
                         if v != told {
                             crate::log!("new version {v}: {url}");
                             crate::tray::balloon_link(
-                                &crate::tr!("Dustdeck {v}이 나왔어요", "Dustdeck {v} is out"),
-                                &crate::tr!("트레이 아이콘 메뉴에서 바로 업데이트할 수 있어요. 눌러서 바뀐 점 보기", "Update from the tray icon's menu. Click to see what's new"),
+                                &crate::tr!("Dustdeck {v}이 나왔어요", "Dustdeck {v} is out", "Dustdeck {v} 已发布"),
+                                &crate::tr!("트레이 아이콘 메뉴에서 바로 업데이트할 수 있어요. 눌러서 바뀐 점 보기", "Update from the tray icon's menu. Click to see what's new", "可从托盘图标菜单更新。点击查看更新内容"),
                                 &url,
                             );
                             told = v.clone();
@@ -86,6 +89,13 @@ pub fn start() {
 /// The tray's "Update" / "Check for updates": asks GitHub now, and when there is a newer version
 /// downloads it, puts it in place and restarts into it. Says how it went in a balloon.
 pub fn update_now() {
+    if !enabled() {
+        crate::tray::balloon(
+            &crate::tr!("업데이트 확인이 꺼져 있어요", "Update check is off", "更新检查已关闭"),
+            &crate::tr!("중국어판은 공식 업데이트로 덮어쓰지 않도록 기본으로 꺼져 있어요. 설정에서 켤 수 있어요", "This Chinese build keeps the official update off by default so it is not overwritten. You can turn it on in Settings", "中文版默认关闭官方更新，以免被官方版覆盖。可在设置中开启"),
+        );
+        return;
+    }
     if BUSY.swap(true, Ordering::SeqCst) {
         return;
     }
@@ -104,13 +114,13 @@ pub fn update_now() {
             Ok(None) => {
                 *NEWER.lock().unwrap() = None;
                 crate::tray::balloon(
-                    &crate::tr!("최신 버전이에요", "You're up to date"),
-                    &crate::tr!("지금 쓰는 {v}이 가장 새 버전이에요", "{v} is the latest version", v = env!("CARGO_PKG_VERSION")),
+                    &crate::tr!("최신 버전이에요", "You're up to date", "已是最新版本"),
+                    &crate::tr!("지금 쓰는 {v}이 가장 새 버전이에요", "{v} is the latest version", "{v} 是最新版本", v = env!("CARGO_PKG_VERSION")),
                 );
             }
             Err(e) => {
                 crate::log!("update failed: {e}");
-                crate::tray::balloon(&crate::tr!("업데이트하지 못했어요", "Couldn't update"), &e);
+                crate::tray::balloon(&crate::tr!("업데이트하지 못했어요", "Couldn't update", "无法更新"), &e);
             }
         }
         BUSY.store(false, Ordering::SeqCst);
@@ -137,7 +147,7 @@ fn install(v: &str) -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     // a build run from deck-rs/target finds its files elsewhere: replacing them would mix things up
     if exe.parent() != Some(base.as_path()) {
-        return Err(crate::tr!("개발용 빌드는 업데이트하지 않아요", "A development build is not updated"));
+        return Err(crate::tr!("개발용 빌드는 업데이트하지 않아요", "A development build is not updated", "开发版本不会更新"));
     }
     // the release's zip for Windows
     let body = get("api.github.com", &format!("/repos/{REPO}/releases/latest"))?;
@@ -146,11 +156,11 @@ fn install(v: &str) -> Result<(), String> {
         .find(|a| a.get("name").and_then(Value::as_str).is_some_and(|n| n.ends_with("-windows-x64.zip")))
         .and_then(|a| a.get("browser_download_url").and_then(Value::as_str))
         .filter(|u| u.starts_with(&format!("https://github.com/{REPO}/releases/download/")))
-        .ok_or_else(|| crate::tr!("새 버전의 파일을 찾지 못했어요", "The new version's file was not found"))?
+        .ok_or_else(|| crate::tr!("새 버전의 파일을 찾지 못했어요", "The new version's file was not found", "未找到新版本文件"))?
         .to_string();
     let r = crate::net::download(&asset, 120)?;
     if r.status != 200 || !r.body.starts_with(b"PK") {
-        return Err(crate::tr!("다운로드하지 못했어요 ({})", "Download failed ({})", r.status));
+        return Err(crate::tr!("다운로드하지 못했어요 ({})", "Download failed ({})", "下载失败 ({})", r.status));
     }
     // unpack next to the program (same drive, and somewhere it can surely write if it can update)
     let work = base.join(".update");
@@ -165,7 +175,7 @@ fn install(v: &str) -> Result<(), String> {
     let src = work.join(format!("Dustdeck-{v}"));
     if !ok || !src.join("dustdeck.exe").is_file() || !src.join("web").join("index.html").is_file() {
         let _ = std::fs::remove_dir_all(&work);
-        return Err(crate::tr!("받은 파일을 풀지 못했어요", "Couldn't unpack the download"));
+        return Err(crate::tr!("받은 파일을 풀지 못했어요", "Couldn't unpack the download", "无法解压下载的文件"));
     }
     // a running exe can be renamed but not overwritten: move the old ones aside first
     let mut moved = vec![];
@@ -176,7 +186,7 @@ fn install(v: &str) -> Result<(), String> {
             if let Err(e) = std::fs::rename(&cur, &old) {
                 undo(&moved);
                 let _ = std::fs::remove_dir_all(&work);
-                return Err(crate::tr!("프로그램 파일을 바꿀 수 없어요: {e}", "Can't replace the program files: {e}"));
+                return Err(crate::tr!("프로그램 파일을 바꿀 수 없어요: {e}", "Can't replace the program files: {e}", "无法替换程序文件：{e}"));
             }
             moved.push((cur, old));
         }
@@ -184,7 +194,7 @@ fn install(v: &str) -> Result<(), String> {
     if let Err(e) = copy_tree(&src, &base) {
         undo(&moved);
         let _ = std::fs::remove_dir_all(&work);
-        return Err(crate::tr!("새 파일을 넣지 못했어요: {e}", "Couldn't put the new files in place: {e}"));
+        return Err(crate::tr!("새 파일을 넣지 못했어요: {e}", "Couldn't put the new files in place: {e}", "无法放置新文件：{e}"));
     }
     let _ = std::fs::remove_dir_all(&work);
     Ok(())
@@ -192,7 +202,7 @@ fn install(v: &str) -> Result<(), String> {
 
 #[cfg(not(windows))]
 fn install(_v: &str) -> Result<(), String> {
-    Err(crate::tr!("macOS에서는 다운로드 페이지에서 받아 주세요", "On macOS, download it from the release page"))
+    Err(crate::tr!("macOS에서는 다운로드 페이지에서 받아 주세요", "On macOS, download it from the release page", "在 macOS 上，请从发布页面下载"))
 }
 
 /// Puts the renamed exes back after a failed update.
@@ -240,8 +250,8 @@ fn restart() {
             std::process::exit(0);
         }
         Err(e) => crate::tray::balloon(
-            &crate::tr!("업데이트했어요", "Updated"),
-            &crate::tr!("새 버전을 켜지 못했어요. Dustdeck을 다시 실행해 주세요 ({e})", "Couldn't start the new version. Please start Dustdeck again ({e})"),
+            &crate::tr!("업데이트했어요", "Updated", "已更新"),
+            &crate::tr!("새 버전을 켜지 못했어요. Dustdeck을 다시 실행해 주세요 ({e})", "Couldn't start the new version. Please start Dustdeck again ({e})", "无法启动新版本。请重新启动 Dustdeck ({e})"),
         ),
     }
 }

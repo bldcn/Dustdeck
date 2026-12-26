@@ -1,7 +1,7 @@
 html, body {
   margin: 0; padding: 0; height: 100%; overflow: hidden; overscroll-behavior: none;
   background: #121315; color: #dcdee2;  /* button area: a quiet near black; the buttons carry the color */
-  font-family: -apple-system, "Apple SD Gothic Neo", "Helvetica Neue", sans-serif;
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Apple SD Gothic Neo", "Helvetica Neue", sans-serif;
   -webkit-user-select: none; -webkit-touch-callout: none;
   -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
   -webkit-text-size-adjust: 100%;
@@ -800,7 +800,7 @@ html, body {
 /* the timer's and the alarm's call, after the iOS alarm screen: the time large and thin, what it is
    under it, an orange snooze capsule and a grey stop; the background breathes so it is seen across a room */
 #ring { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 30; display: none; background: #000; text-align: center;
-  font-family: -apple-system, "Helvetica Neue", sans-serif; -webkit-transition: background .5s; transition: background .5s; }
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif; -webkit-transition: background .5s; transition: background .5s; }
 #ring.on { background: #2a1a00; }
 #r-box { position: absolute; left: 0; right: 0; top: 50%; margin-top: -190px; }
 #r-sub { font-size: 150px; font-weight: 200; line-height: 170px; color: #fff; letter-spacing: -0.03em; }
@@ -832,7 +832,7 @@ html, body {
 
 /* the alarm sheet, after iOS's own: a dark card, "Done" in orange, steppers and a switch */
 #n-apanel { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: none; z-index: 2; background: rgba(0, 0, 0, 0.92);
-  font-family: -apple-system, "Helvetica Neue", sans-serif; }
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif; }
 #ap-sheet { position: absolute; left: 50%; top: 50%; width: 520px; margin: -270px 0 0 -260px; border-radius: 22px; background: #1c1c1e;
   text-align: center; padding-bottom: 22px; }
 #ap-bar { position: relative; height: 60px; line-height: 60px; border-bottom: 1px solid #2c2c2e; }

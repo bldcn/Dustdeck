@@ -17,9 +17,9 @@ pub fn wake(mac: &str) -> Res<()> {
         .split(|c| c == ':' || c == '-')
         .map(|h| u8::from_str_radix(h.trim(), 16))
         .collect::<Result<_, _>>()
-        .map_err(|_| crate::tr!("MAC 주소 형식이 이상해요: {mac}", "That MAC address looks wrong: {mac}"))?;
+        .map_err(|_| crate::tr!("MAC 주소 형식이 이상해요: {mac}", "That MAC address looks wrong: {mac}", "MAC 地址格式不对：{mac}"))?;
     if bytes.len() != 6 {
-        return Err(crate::tr!("MAC 주소 형식이 이상해요: {mac}", "That MAC address looks wrong: {mac}"));
+        return Err(crate::tr!("MAC 주소 형식이 이상해요: {mac}", "That MAC address looks wrong: {mac}", "MAC 地址格式不对：{mac}"));
     }
     let mut packet = vec![0xFFu8; 6];
     for _ in 0..16 {
@@ -38,7 +38,7 @@ pub fn wake(mac: &str) -> Res<()> {
             sent |= sock.send_to(&packet, format!("{target}:{port}")).is_ok();
         }
     }
-    if sent { Ok(()) } else { Err(crate::tr!("켜는 신호를 보내지 못했어요", "Couldn't send the wake-up signal")) }
+    if sent { Ok(()) } else { Err(crate::tr!("켜는 신호를 보내지 못했어요", "Couldn't send the wake-up signal", "无法发送唤醒信号")) }
 }
 
 /// After a refused login, nas.json's change time: until the file changes, no further login is
@@ -51,12 +51,12 @@ fn nas_json_mtime() -> Option<std::time::SystemTime> {
 
 fn settings() -> Res<(String, u16, String, String)> {
     let text = std::fs::read_to_string(util::path("nas.json"))
-        .map_err(|_| crate::tr!("nas.json이 없어요 (README의 NAS 설정을 봐 주세요)", "No nas.json (see NAS setup in the README)"))?;
-    let v: Value = serde_json::from_str(&text).map_err(|_| crate::tr!("nas.json 형식이 잘못됐어요", "nas.json is not valid JSON"))?;
+        .map_err(|_| crate::tr!("nas.json이 없어요 (README의 NAS 설정을 봐 주세요)", "No nas.json (see NAS setup in the README)", "未找到 nas.json（请查看 README 中的 NAS 设置）"))?;
+    let v: Value = serde_json::from_str(&text).map_err(|_| crate::tr!("nas.json 형식이 잘못됐어요", "nas.json is not valid JSON", "nas.json 不是有效的 JSON"))?;
     let port = v.get("port").and_then(Value::as_u64).unwrap_or(5000) as u16;
     let (host, account, password) = (util::s(&v, "host"), util::s(&v, "account"), util::s(&v, "password"));
     if host.is_empty() || account.is_empty() || password.is_empty() {
-        return Err(crate::tr!("nas.json에 host, account, password를 채워 주세요", "Fill in host, account and password in nas.json"));
+        return Err(crate::tr!("nas.json에 host, account, password를 채워 주세요", "Fill in host, account and password in nas.json", "请在 nas.json 中填写 host、account 和 password"));
     }
     Ok((host.to_string(), port, account.to_string(), password.to_string()))
 }
@@ -76,8 +76,8 @@ fn form_encode(s: &str) -> String {
 fn dsm(host: &str, port: u16, fields: &[(&str, &str)]) -> Res<Value> {
     let body: Vec<String> = fields.iter().map(|(k, v)| format!("{k}={}", form_encode(v))).collect();
     let body = body.join("&");
-    let addr: SocketAddr = format!("{host}:{port}").parse().map_err(|_| crate::tr!("NAS 주소가 이상해요: {host}", "That NAS address looks wrong: {host}"))?;
-    let mut s = TcpStream::connect_timeout(&addr, Duration::from_secs(3)).map_err(|_| crate::tr!("NAS에 연결할 수 없어요 (꺼져 있나요?)", "Can't reach the NAS (is it off?)"))?;
+    let addr: SocketAddr = format!("{host}:{port}").parse().map_err(|_| crate::tr!("NAS 주소가 이상해요: {host}", "That NAS address looks wrong: {host}", "NAS 地址不对：{host}"))?;
+    let mut s = TcpStream::connect_timeout(&addr, Duration::from_secs(3)).map_err(|_| crate::tr!("NAS에 연결할 수 없어요 (꺼져 있나요?)", "Can't reach the NAS (is it off?)", "无法连接 NAS（是否已关机？）"))?;
     s.set_read_timeout(Some(Duration::from_secs(10))).msg()?;
     let req = format!(
         "POST /webapi/entry.cgi HTTP/1.0\r\nHost: {host}:{port}\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: {}\r\n\r\n{body}",
@@ -88,30 +88,30 @@ fn dsm(host: &str, port: u16, fields: &[(&str, &str)]) -> Res<Value> {
     let _ = s.read_to_end(&mut resp);
     let text = String::from_utf8_lossy(&resp);
     let json = text.split_once("\r\n\r\n").map(|(_, b)| b).unwrap_or("");
-    serde_json::from_str(json).map_err(|_| crate::tr!("NAS 응답을 읽지 못했어요", "Couldn't read the NAS's answer"))
+    serde_json::from_str(json).map_err(|_| crate::tr!("NAS 응답을 읽지 못했어요", "Couldn't read the NAS's answer", "无法读取 NAS 的响应"))
 }
 
 fn login_error(code: i64) -> String {
     match code {
-        400 => crate::tr!("NAS 계정이나 비밀번호가 틀렸어요", "Wrong NAS account or password"),
-        401 => crate::tr!("NAS 계정이 사용 중지 상태예요", "The NAS account is disabled"),
-        402 => crate::tr!("이 계정은 권한이 없어요", "This account isn't allowed to do that"),
-        403 | 404 | 406 => crate::tr!("2단계 인증을 쓰는 계정은 안 돼요", "Accounts with 2-step verification can't be used"),
-        407 => crate::tr!("NAS가 이 PC를 차단했어요 (자동 차단 목록 확인)", "The NAS blocked this PC (check its auto-block list)"),
+        400 => crate::tr!("NAS 계정이나 비밀번호가 틀렸어요", "Wrong NAS account or password", "NAS 账号或密码错误"),
+        401 => crate::tr!("NAS 계정이 사용 중지 상태예요", "The NAS account is disabled", "NAS 账号已被停用"),
+        402 => crate::tr!("이 계정은 권한이 없어요", "This account isn't allowed to do that", "此账号无权执行此操作"),
+        403 | 404 | 406 => crate::tr!("2단계 인증을 쓰는 계정은 안 돼요", "Accounts with 2-step verification can't be used", "无法使用已开启两步验证的账号"),
+        407 => crate::tr!("NAS가 이 PC를 차단했어요 (자동 차단 목록 확인)", "The NAS blocked this PC (check its auto-block list)", "NAS 已阻止这台电脑（请检查自动封锁列表）"),
         // not about the account: the NAS was busy, often because it is already shutting down
-        c => crate::tr!("NAS가 지금 로그인을 받지 않아요 (코드 {c}). 이미 꺼지는 중일 수 있어요", "The NAS isn't taking logins right now (code {c}). It may already be shutting down"),
+        c => crate::tr!("NAS가 지금 로그인을 받지 않아요 (코드 {c}). 이미 꺼지는 중일 수 있어요", "The NAS isn't taking logins right now (code {c}). It may already be shutting down", "NAS 目前不接受登录（代码 {c}）。它可能正在关机"),
     }
 }
 
 /// "shutdown" or "reboot".
 pub fn power(cmd: &str) -> Res<()> {
     if cmd != "shutdown" && cmd != "reboot" {
-        return Err(crate::tr!("잘못된 NAS 명령", "Unknown NAS command"));
+        return Err(crate::tr!("잘못된 NAS 명령", "Unknown NAS command", "未知的 NAS 命令"));
     }
     let (host, port, account, password) = settings()?;
     if let Some(t) = *REFUSED.lock().unwrap() {
         if nas_json_mtime() == Some(t) {
-            return Err(crate::tr!("지난번 NAS 로그인이 거절됐어요. nas.json을 고쳐 저장한 뒤 다시 눌러 주세요", "The last NAS login was refused. Fix nas.json, save it, then try again"));
+            return Err(crate::tr!("지난번 NAS 로그인이 거절됐어요. nas.json을 고쳐 저장한 뒤 다시 눌러 주세요", "The last NAS login was refused. Fix nas.json, save it, then try again", "上次 NAS 登录被拒绝。请修正 nas.json 并保存，然后重试"));
         }
     }
     let login = dsm(&host, port, &[("api", "SYNO.API.Auth"), ("version", "6"), ("method", "login"),
@@ -135,7 +135,7 @@ pub fn power(cmd: &str) -> Res<()> {
     }
     let _ = dsm(&host, port, &[("api", "SYNO.API.Auth"), ("version", "6"), ("method", "logout"), ("session", "dustdeck"), ("_sid", &sid)]);
     match r.pointer("/error/code").and_then(Value::as_i64).unwrap_or(0) {
-        105 => Err(crate::tr!("이 계정은 관리자 권한이 없어요", "This account isn't an administrator")),
-        c => Err(crate::tr!("NAS가 거절했어요 (코드 {c})", "The NAS refused (code {c})")),
+        105 => Err(crate::tr!("이 계정은 관리자 권한이 없어요", "This account isn't an administrator", "此账号不是管理员")),
+        c => Err(crate::tr!("NAS가 거절했어요 (코드 {c})", "The NAS refused (code {c})", "NAS 拒绝了请求（代码 {c}）")),
     }
 }

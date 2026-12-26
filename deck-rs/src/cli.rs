@@ -72,15 +72,16 @@ CHANGE PAGES AND MENUS
   menu set    --page P --menu M [--name NAME] [--icon NAME] [--group NAME] [--columns N] [--rows N] [--apps "a.exe"]
   menu remove --page P --menu M
   deck apply  --file deck.json           replace the whole deck (checked first; "-" reads stdin)
-  lang ko|en                             interface language
+  lang ko|en|zh                          interface language (zh = Simplified Chinese)
   idle MINUTES                           untouched this long, the tablet shows a clock (0 = never; default 10)
   autopage on|off                        the tablet opens the page or menu for the program in front on
                                          the PC (its --apps, or else the "app" of its hotkey buttons)
   theme NAME                             colors of the tablet and the editor: black (the original), nord,
                                          gruvbox, everforest, mocha, tokyo, solarized, latte, paper
   tabs left|right|bottom                 where the tab bar goes when the tablet lies on its side (default left)
-  updates on|off                         once a day, ask GitHub for a newer release and say so (default on;
-                                         nothing is downloaded)
+  updates on|off                         once a day, ask GitHub for a newer official release and say so
+                                         (default off in this Chinese build: the official release would
+                                         overwrite it; turning it on opts in to that)
 
 RUN
   test --page P [--menu M] --slot N      press a button now (runs on this PC)
@@ -318,7 +319,7 @@ fn run(args: &[String]) -> Res<Value> {
             let new = read_json_arg(a.need("file")?)?;
             save(&new)
         }
-        ["lang", l @ ("ko" | "en")] => {
+        ["lang", l @ ("ko" | "en" | "zh")] => {
             deck["lang"] = json!(l);
             save(&deck)
         }
@@ -337,7 +338,7 @@ fn run(args: &[String]) -> Res<Value> {
         }
         ["updates", v @ ("on" | "off")] => {
             match deck.as_object_mut() {
-                Some(o) if *v == "on" => { o.remove("updateCheck"); }
+                Some(o) if *v == "on" => { o.insert("updateCheck".into(), json!(true)); }
                 Some(o) => { o.insert("updateCheck".into(), json!(false)); }
                 None => return Err("deck.json is not an object".into()),
             }
@@ -444,7 +445,7 @@ fn run(args: &[String]) -> Res<Value> {
             if !page.get("sections").is_some_and(|s| s.as_array().is_some_and(|s| !s.is_empty())) {
                 // first menu: the page's buttons move into it
                 let buttons = page.get("buttons").cloned().unwrap_or(json!([]));
-                page["sections"] = json!([{"name": i18n::code().eq("en").then_some("Main").unwrap_or("기본"), "icon": "", "columns": page.get("columns").cloned().unwrap_or(json!(4)), "rows": 4, "buttons": buttons}]);
+                page["sections"] = json!([{"name": match i18n::code() { "en" => "Main", "zh" => "主页", _ => "기본" }, "icon": "", "columns": page.get("columns").cloned().unwrap_or(json!(4)), "rows": 4, "buttons": buttons}]);
                 page.as_object_mut().unwrap().remove("buttons");
             }
             let secs = page["sections"].as_array_mut().unwrap();
